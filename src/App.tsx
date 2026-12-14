@@ -28,7 +28,7 @@ import React, {
 } from "react";
 import { BRANDING_CONFIG } from "./config/branding";
 import { INITIAL_NOTIFICATIONS } from "./data/mockPanelsData";
-import { SAMPLE_ASSETS } from "./data/sampleAssets";
+import {snapshot,sync,tradeRow} from "./live";
 import { quote, getSampleOHLCBars } from "./data/sampleMarketData";
 import type {
   ActiveIndicator,
@@ -125,7 +125,7 @@ export default function App() {
     if (location.pathname !== path && !(path === '/' && location.pathname === '/index.html')) {
       history.pushState(null, '', path)
     }
-    document.title = String(match?.[1][2] ?? 'Ticarət terminalı') + ' · Pocket Option'
+    document.title = String(match?.[1][2] ?? 'Ticarət terminalı') + ' · QT Simulyasiya'
   }, [rightDrawer, leftDrawerOpen, leftSection, profilePage, financePage])
 
   const [rightCollapsed, setRightCollapsed] = useState(true);
@@ -143,10 +143,10 @@ export default function App() {
     BRANDING_CONFIG.defaultCurrency,
   );
   const [balance, setBalance] = useState<number>(
-    BRANDING_CONFIG.defaultBalance,
+    snapshot.balance,
   );
   const [displayBalance, setDisplayBalance] = useState<number>(
-    BRANDING_CONFIG.defaultBalance,
+    snapshot.balance,
   );
   const [balanceTint, setBalanceTint] = useState<"up" | "down" | "none">(
     "none",
@@ -157,8 +157,8 @@ export default function App() {
     start: number;
     active: boolean;
   }>({
-    from: BRANDING_CONFIG.defaultBalance,
-    to: BRANDING_CONFIG.defaultBalance,
+    from: snapshot.balance,
+    to: snapshot.balance,
     start: 0,
     active: false,
   });
@@ -175,8 +175,9 @@ export default function App() {
   );
 
   // Asset & Chart Configuration
+  const [SAMPLE_ASSETS,setCatalog]=useState(()=>snapshot.assets.filter(a=>a.active));
   const [selectedAsset, setSelectedAsset] = useState<SampleAsset>(
-    SAMPLE_ASSETS[1],
+    SAMPLE_ASSETS[1]||SAMPLE_ASSETS[0],
   ); // AUD/CHF sample
   const [favorites, setFavorites] = useState<Set<string>>(
     () => new Set(SAMPLE_ASSETS.filter((a) => a.isFavorite).map((a) => a.id)),
@@ -296,7 +297,7 @@ export default function App() {
         const stillOpen: SimulatedTrade[] = [];
         const newlyClosed: SimulatedTrade[] = [];
         for (const tr of prev) {
-          if (t >= tr.deadlineAt) {
+          if (t >= tr.deadlineAt && snapshot.trades.some(x=>x.id===tr.id&&x.status!=="Açıq")) {
             newlyClosed.push(tr);
           } else {
             stillOpen.push(tr);
@@ -311,10 +312,7 @@ export default function App() {
           let lastOutcome: "win" | "loss" | "neutral" = "neutral";
 
           for (const tr of newlyClosed) {
-            const closePrice = quote(
-              SAMPLE_ASSETS.find((a) => a.id === tr.assetId)!,
-              tr.deadlineAt,
-            );
+            const closePrice = snapshot.trades.find(x=>x.id===tr.id).currentOrExitPrice;
             const outcome = resolveTradeOutcome(
               tr.direction,
               tr.entryPrice,
@@ -376,12 +374,7 @@ export default function App() {
             })),
           ]);
 
-          if (totalCredited > 0) {
-            animateBalanceTo(
-              Math.round((funds.current + totalCredited) * 100) / 100,
-              "up",
-            );
-          }
+
 
           if (lastToast) {
             setToast(lastToast);
@@ -413,6 +406,26 @@ export default function App() {
     return () => clearInterval(id);
   }, [orders, !!balanceAnimRef.current.active]);
 
+
+ useEffect(()=>{
+ let stopped=false,timer=0
+ const apply=()=>{
+ const {balance,assets,trades}=snapshot
+ if(balance!==funds.current)animateBalanceTo(balance,balance>funds.current?'up':'down')
+ const active=assets.filter(a=>a.active)
+ setCatalog(old=>JSON.stringify(old)===JSON.stringify(active)?old:active)
+ setSelectedAsset(old=>{const next=active.find(x=>x.id===old.id)||active[0];return JSON.stringify(old)===JSON.stringify(next)?old:next})
+ for(const row of trades.filter(t=>t.status==='Açıq'&&!activeRef.current.some(x=>x.id===t.id))){
+ const t=tradeRow(row);groups.add(t);activeRef.current.push(t)
+ }
+ setActiveTrades(groups.active())
+ setClosedTrades(trades.filter(t=>t.status!=='Açıq'&&!activeRef.current.some(x=>x.id===t.id)).map(tradeRow))
+ }
+ apply();window.addEventListener('qt-sync',apply)
+ const poll=async()=>{try{await sync()}catch{}if(!stopped)timer=window.setTimeout(poll,2500)}
+ timer=window.setTimeout(poll,2500)
+ return ()=>{stopped=true;clearTimeout(timer);window.removeEventListener('qt-sync',apply)}
+ },[])
   // Auto-hide toast after 3.2s
   useEffect(() => {
     if (!toast) return;
@@ -422,7 +435,7 @@ export default function App() {
 
   // Execute Simulated Trade
   const handleExecuteTrade = useCallback(
-    (
+    async (
       direction: TradeDirection,
       asset = selectedAsset,
       value = amount,
@@ -446,34 +459,10 @@ export default function App() {
         return;
       }
 
-      const t = performance.now();
-      const d = new Date(Date.now() + 14400000);
-      const clockLabel = `${String(d.getUTCHours()).padStart(2, "0")}:${String(
-        d.getMinutes(),
-      ).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-
-      const newTrade: SimulatedTrade = {
-        id: crypto.randomUUID(),
-        assetId: asset.id,
-        assetSymbol: asset.symbol,
-        direction,
-        amount: stake,
-        payoutPercent: asset.payoutPercent,
-        entryPrice: quote(asset, t),
-        openedAt: t,
-        openedClockLabel: clockLabel,
-        durationSec: term,
-        deadlineAt: t + term * 1000,
-
-        status: "active",
-      };
-
-      setNowMs(t);
-      const group = groups.add(newTrade);
-      activeRef.current.push(newTrade);
-      setActiveTrades(groups.active());
-      animateBalanceTo(Math.round((funds.current - stake) * 100) / 100, "down");
-
+      try{await sync('trade',{asset:asset.id,side:direction,amount:stake,duration:term})}catch(e){alert((e as Error).message);return}
+      const group=groups.active().find(g=>g.assetId===asset.id&&g.direction===direction)
+      if(!group)return
+      const t=performance.now()
       setMachineState((prev) => transitionTradingState(prev, "OPEN_TRADE"));
       setMachineState("active");
 
@@ -483,7 +472,7 @@ export default function App() {
         assetSymbol: asset.symbol,
         direction,
         amount: group.amount,
-        count: group.count,
+        count: group.count||1,
         timestamp: t,
       });
 
@@ -646,17 +635,7 @@ export default function App() {
         balanceTint={balanceTint}
         currency={currency}
         onChangeCurrency={setCurrency}
-        onResetBalance={() => {
-          audioEngine.play("click");
-          activeRef.current = [];
-          groups.clear();
-          setActiveTrades([]);
-          setOrders([]);
-          setClosingBadges([]);
-          setClosedTrades([]);
-          setToast(null);
-          animateBalanceTo(BRANDING_CONFIG.defaultBalance, "up");
-        }}
+        onResetBalance={()=>void sync()}
         soundMuted={soundMuted}
         soundVolume={soundVolume}
         onToggleSound={() => {
@@ -732,16 +711,7 @@ export default function App() {
           balance={balance}
           currency={currency}
           closedTrades={closedTrades}
-          onResetBalance={() => {
-            activeRef.current = [];
-            groups.clear();
-            setActiveTrades([]);
-            setOrders([]);
-            setClosingBadges([]);
-            setClosedTrades([]);
-            setToast(null);
-            animateBalanceTo(BRANDING_CONFIG.defaultBalance, "up");
-          }}
+          onResetBalance={()=>void sync()}
         />
 
         {/* Central Chart Container */}

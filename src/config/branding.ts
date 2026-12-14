@@ -12,7 +12,7 @@ export interface PlatformBrandingConfig {
 
 export const BRANDING_CONFIG: PlatformBrandingConfig = {
   logo: "/assets/images/local-reference.webp",
-  platformName: "Pocket Option",
+  platformName: "QT Simulyasiya",
   tagline: "Ticarət Terminalı",
   simulationNotice: "Demo",
   demoAccountLabel: "QT",

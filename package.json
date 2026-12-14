@@ -4,8 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "start": "node local-server.mjs",
-    "dev": "vite --host 127.0.0.1 --port 3228 --strictPort",
+    "start": "node server/local.mjs",
+    "test:panel": "node server/suite.mjs",
+    "admin:create": "node server/create.mjs",
+    "local": "npm run build && npm start",
+    "dev": "npm run local",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
@@ -13,12 +16,15 @@
     "test:browser": "node browser-test.mjs && node mobile-test.mjs"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@fontsource/noto-sans": "^5.2.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.1.0",
     "@vitejs/plugin-react": "^6.0.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
+    "pg": "^8.23.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.0.0"

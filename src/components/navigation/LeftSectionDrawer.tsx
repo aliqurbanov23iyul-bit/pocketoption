@@ -101,7 +101,7 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
                 onClick={onResetBalance}
                 className="px-2.5 py-1.5 rounded bg-[#2A3144] hover:bg-[#3099F5]/20 border border-[#3099F5]/40 text-white text-[11px] font-semibold transition-colors"
               >
-                Balansı sıfırla
+                Balansı yenilə
               </button>
             </div>
 

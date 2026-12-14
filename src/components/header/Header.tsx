@@ -190,7 +190,7 @@ export const Header: React.FC<HeaderProps> = ({
               <section>
                 <div className="qt-row">
                   <Coins />
-                  <div>QT Real<small>{masked ? '••••' : currency === 'AZN' ? '₼0' : '$0'}</small></div>
+                  <div>QT · Simulyasiya<small>{masked ? '••••' : currency === 'AZN' ? '₼0' : '$0'}</small></div>
                   <button className="qt-unit" aria-label="Valyutanı dəyiş" onClick={switchCurrency}>{currency}</button>
                 </div>
                 <div className="qt-actions">
@@ -235,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
                         size={12}
                         color="#3099F5"
                       />
-                      <span>50 000 AZN sıfırla</span>
+                      <span>Balansı yenilə</span>
                     </button>
                   </div>
                 </div>

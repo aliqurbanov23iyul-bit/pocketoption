@@ -1,3 +1,4 @@
+import {snapshot,sync} from '../../live'
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   ArrowLeft, Flame, Tag,
@@ -55,7 +56,7 @@ const menuPaths=[
 ]
 const formatManat = (n: number) =>
   n.toLocaleString("az-AZ", { maximumFractionDigits: 2 }) + " ₼";
-type Entry = { method: Method; amount: number; time: number; id: string };
+type Entry = { status:string; method: Method; amount: number; time: number; id: string };
 type Props = {
   active: boolean;
   covered: boolean;
@@ -278,9 +279,9 @@ function Transfer({
     [locked, lock] = useState(false);
   const min = out ? 17 : (method?.min ?? 17);
   const valid =
-    /^[1-9]\d{0,4}$/.test(value) &&
+    /^[1-9]\d{0,6}$/.test(value) &&
     +value >= min &&
-    +value <= (out ? available : 10000);
+    +value <= (out ? available : snapshot.maxDeposit);
   useEffect(() => {
     if (phase !== 1 || !method) return;
     const id = setTimeout(() => {
@@ -301,7 +302,7 @@ function Transfer({
           type="number"
           placeholder="0"
           min={min}
-          max={out ? available : 10000}
+          max={out ? available : snapshot.maxDeposit}
           step="1"
           value={value}
           onChange={(e) => set(e.target.value)}
@@ -368,7 +369,7 @@ function Transfer({
           ) : (
             <>
               <CopyCheck />
-              Simulyasiya tamamlandı · {formatManat(+value)}
+              Sorğu göndərildi · Təsdiq gözlənilir · {formatManat(+value)}
               <small>Real vəsait köçürülməyib.</small>
               <button onClick={() => go(3)}>Tarixçəyə bax</button>
               <button onClick={reset}>Geri</button>
@@ -685,7 +686,7 @@ function Ledger({ rows, masked }: { rows: Entry[]; masked: boolean }) {
                   <td>{masked ? "••••" : formatManat(r.amount)}</td>
                   <td>{r.method.name}</td>
                   <td>{r.amount > 0 ? "Depozit" : "Çıxarış"}</td>
-                  <td>Demo · Bitdi</td>
+                  <td>{r.status}</td>
                   <td>—</td>
                 </tr>
               ))}
@@ -878,41 +879,10 @@ export function Finance({
   close,
   masked,
 }: Props) {
-  const [rows, save] = useState<Entry[]>([]);
-  const server = location.port === "3281";
-  const [loadError, setLoadError] = useState(false);
-  useEffect(() => {
-    if (!server || !active) return;
-    const controller = new AbortController();
-    fetch("/api/history", { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw Error();
-        return response.json();
-      })
-      .then(entries => {
-        save(current => current.length > entries.length ? current : entries);
-        setLoadError(false);
-      })
-      .catch(() => { if (!controller.signal.aborted) setLoadError(true); });
-    return () => controller.abort();
-  }, [server, active]);
-  const record = useCallback(async (method: Method, amount: number) => {
-    if (server) {
-      const response = await fetch("/api/history", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({method: method.id, amount}),
-      });
-      if (!response.ok) throw Error();
-      save(await response.json());
-      setLoadError(false);
-      return;
-    }
-    const time = Date.now();
-    save((list) => [
-      { method, amount, time, id: "SIM-" + (list.length + 1) },
-      ...list,
-    ]);
-  }, [server]);
+  const [rows,save]=useState<Entry[]>(snapshot.rows)
+ const [loadError,setLoadError]=useState(false)
+ useEffect(()=>{const refresh=()=>{save(snapshot.rows);setLoadError(false)};window.addEventListener('qt-sync',refresh);return()=>window.removeEventListener('qt-sync',refresh)},[])
+ const record=useCallback(async(method:Method,amount:number)=>{try{await sync('request',{method:method.id,amount})}catch(e){setLoadError(true);throw e}},[])
   const root = useRef<HTMLDivElement>(null),
     leave = useRef(close);
   leave.current = close;
@@ -994,7 +964,7 @@ export function Finance({
                   masked={masked}
                   out={page === 2}
                   record={record}
-                  available={1000 + rows.reduce((s, r) => s + r.amount, 0)}
+                  available={Math.max(0,snapshot.balance+rows.filter(r=>r.amount<0&&r.status==="Gözləyir").reduce((s,r)=>s+r.amount,0))}
                   go={go}
                 />
               ) : page === 3 ? (

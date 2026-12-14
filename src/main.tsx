@@ -1,3 +1,4 @@
+import {sync} from './live'
 import { createRoot } from "react-dom/client";
 import { useState, useEffect } from "react";
 import "./index.css";
@@ -143,28 +144,6 @@ async function boot() {
   document.title = admin ? "QT · İdarəetmə" : "QT · Təlim simulyatoru";
   const { user, users, telegram } = await request();
   if (!user || (admin && !user.admin)) return root.render(<Gate />);
-  if (user.admin)
-    return root.render(
-      <main className="qtgate">
-        <section>
-          <small>QT / ADMIN</small>
-          <h1>İstifadəçilər</h1>
-          <p>
-            Neon qoşulub · Telegram tokeni{" "}
-            {telegram ? "əlavə olunub" : "yoxdur"}
-          </p>
-          <button onClick={logout}>Çıxış</button>
-          <p>Son 500 qeydiyyat</p>
-          {users.length === 0 && <p>Hələ qeydiyyat yoxdur.</p>}
-          {users.map((u: { name: string; created: string }) => (
-            <article key={u.name}>
-              {u.name}
-              <span>{new Date(u.created).toLocaleDateString("az-AZ")}</span>
-            </article>
-          ))}
-        </section>
-      </main>,
-    );
   Object.assign(document.documentElement.dataset, {
     account: user.name,
     display: user.display || user.name,
@@ -172,6 +151,7 @@ async function boot() {
     email: user.email || "",
     ip: user.ip || "",
   });
+  await sync();
   const { default: App } = await import("./App");
   root.render(<Terminal App={App} />);
 }

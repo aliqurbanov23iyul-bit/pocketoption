@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/admin","destination":"/index.html"},{"source":"/admin.html","destination":"/index.html"}]}
+{"rewrites":[{"source":"/admin","destination":"/admin.html"},{"source":"/api/admin/auth","destination":"/api/admin-auth"}],"functions":{"api/*.js":{"includeFiles":"server/migrations/*.sql"}}}
