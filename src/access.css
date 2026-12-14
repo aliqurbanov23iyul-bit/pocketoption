@@ -1,0 +1,137 @@
+.qtlogin,
+.qtadmin {
+  height: 100dvh;
+  overflow: auto;
+  background: #151a2a;
+  color: #edf4ff;
+  display: flex;
+  font:
+    14px "Noto Sans",
+    sans-serif;
+}
+.qtlogin {
+  background:
+    radial-gradient(ellipse at 30% 20%, #253d60, transparent 62%), #131828;
+  padding: 20px;
+}
+.qtform {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 405px);
+  margin: auto;
+  background: #21283d;
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 16px;
+  border: 1px solid #374260;
+}
+.qtlogin h1,
+.qtadmin h1 {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 8px 0 22px;
+}
+.qtlogin strong,
+.qtadmin strong,
+.qtform a {
+  color: #65b6ff;
+  letter-spacing: 1px;
+}
+.qtadmin strong {
+  padding: 16px;
+  display: block;
+}
+.qtform input,
+.qtadmin input,
+.qtadmin button,
+.qtform button,
+.qtaction {
+  padding: 12px 16px !important;
+  border: 1px solid #394965 !important;
+  border-radius: 8px !important;
+  background: #171e30 !important;
+  color: white;
+  min-width: 0;
+}
+.qtadmin input,
+.qtadmin button {
+  margin: 4px;
+}
+.qtadmin button,
+.qtform button,
+.qtaction {
+  cursor: pointer;
+}
+.qtadmin button:hover,
+.qtadmin button[aria-pressed="true"],
+.qtform button,
+.qtaction {
+  background: #207dd8 !important;
+}
+.qtadmin aside {
+  padding: 16px;
+  width: 242px;
+  flex-shrink: 0;
+  background: #20273a;
+  overflow: auto;
+}
+.qtadmin aside button {
+  display: block;
+  text-align: left;
+  width: 95%;
+  background: transparent !important;
+  border: 0 !important;
+}
+.qtadmin section {
+  min-width: 0;
+  flex: 1;
+  padding: 3vw;
+  overflow: auto;
+}
+.qttable,
+.qtmetrics > div {
+  background: #20273a;
+  border-radius: 12px;
+  padding: 16px;
+  overflow: auto;
+  margin-top: 20px;
+}
+.qtmetrics {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+.qtadmin table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+}
+.qtadmin td,
+.qtadmin th {
+  padding: 13px;
+  border-bottom: 1px solid #303951;
+}
+.qtadmin th,
+.qtmetrics > div {
+  color: #9aafce;
+}
+.qtmetrics h1 {
+  color: white;
+}
+.qtadmin [role="alert"],
+.qtlogin [role="alert"] {
+  color: #ff9388;
+}
+@media (max-width: 760px) {
+  .qtadmin {
+    flex-direction: column;
+  }
+  .qtadmin aside {
+    display: flex;
+    width: 100%;
+    white-space: nowrap;
+    padding: 4px;
+  }
+  .qtadmin h1 {
+    font-size: 20px;
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "profil": [
+    "profile",
+    1,
+    "Profil"
+  ],
+  "ticaret-profili": [
+    "profile",
+    0,
+    "Ticarət profili"
+  ],
+  "loyalliq": [
+    "profile",
+    2,
+    "Loyallıq"
+  ],
+  "tehlukesizlik": [
+    "profile",
+    3,
+    "Təhlükəsizlik"
+  ],
+  "ticaret-tarixcesi": [
+    "profile",
+    4,
+    "Ticarət tarixçəsi"
+  ],
+  "dostlar": [
+    "profile",
+    5,
+    "Pocket Friends"
+  ],
+  "maliyye": [
+    "finance",
+    -1,
+    "Maliyyə"
+  ],
+  "depozit": [
+    "finance",
+    0,
+    "Depozit"
+  ],
+  "kassam": [
+    "finance",
+    1,
+    "Mənim Kassam"
+  ],
+  "cixaris": [
+    "finance",
+    2,
+    "Çıxarış"
+  ],
+  "tarixce": [
+    "finance",
+    3,
+    "Tarixçə"
+  ],
+  "kesbek": [
+    "finance",
+    4,
+    "Keşbek"
+  ],
+  "promokodlar": [
+    "finance",
+    5,
+    "Promokodlar"
+  ],
+  "bazar": [
+    "market",
+    -1,
+    "Bazar"
+  ],
+  "fealiyyetler": [
+    "activities",
+    -1,
+    "Fəaliyyətlər"
+  ],
+  "sohbet": [
+    "chat",
+    -1,
+    "Söhbət"
+  ],
+  "yardim": [
+    "help",
+    -1,
+    "Yardım"
+  ],
+  "profil-menyusu": [
+    "profile",
+    -1,
+    "Profil menyusu"
+  ],
+  "ticaretler": [
+    "trades",
+    -1,
+    "Ticarətlər"
+  ],
+  "siqnallar": [
+    "signals",
+    -1,
+    "Siqnallar"
+  ],
+  "sosial": [
+    "social",
+    -1,
+    "Sosial ticarət"
+  ],
+  "ekspress": [
+    "express",
+    -1,
+    "Ekspress"
+  ],
+  "gozleyen": [
+    "pending",
+    -1,
+    "Gözləyən sifarişlər"
+  ]
+}

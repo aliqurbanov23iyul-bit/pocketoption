@@ -1,0 +1,25 @@
+.qt-menu {
+ position:absolute; right:0; top:calc(100% + 10px); z-index:90;
+ width:326px; max-height:calc(100dvh - 86px); overflow:auto;
+ display:grid; gap:9px; padding:16px; background:#252c3e;
+ border:1px solid #343e54; border-radius:15px; color:#f4f7fc;
+ font:500 15px/1.25 "Noto Sans",sans-serif; text-align:left;
+ box-shadow:0 12px 32px #080e2133;
+}
+.qt-menu > * {background:#1e2436;border-radius:12px;min-width:0}
+.qt-menu .qt-row {display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:45px;width:100%;cursor:pointer;list-style:none;border-radius:12px;transition:background .16s}
+.qt-menu section .qt-row {cursor:default}
+.qt-menu .qt-row svg {width:22px;height:22px;stroke-width:1.65;color:#94abc4}
+.qt-menu section .qt-row svg {color:white}
+.qt-menu small {display:block;margin-top:4px;font-size:14px;font-weight:400;color:#94abc4}
+.qt-menu section small {color:white}
+.qt-menu .qt-unit {margin-left:auto;align-self:flex-start;border:1px dashed #256085;padding:8px 13px;font-size:14px;border-radius:6px}
+.qt-actions {display:flex;align-items:center;gap:8px;padding:0 10px 10px}
+.qt-actions button,.qt-menu .qt-row span {display:flex;align-items:center;justify-content:center;gap:10px;border-radius:5px;background:#1a3449;border:1px solid #1397d6;height:34px;width:40px}
+.qt-actions button:first-child,.qt-menu .qt-row span {background:#03503e;border-color:#09694b;flex:1;height:36px}
+.qt-actions svg {width:19px;height:19px}
+.qt-menu .qt-row span {flex:none;margin-left:auto;font-size:13px;height:25px;width:52px}
+.qt-menu .qt-row .qt-down {margin-left:auto;width:17px;transition:transform .18s}
+.qt-menu details[open] .qt-down {transform:rotate(180deg)}
+.qt-menu summary:hover,.qt-menu button:hover {background-color:#314560}
+@media(max-width:720px){.qt-menu{position:fixed;top:58px;right:10px;width:min(326px,calc(100vw - 20px));padding:12px;font-size:15px}.qt-actions{gap:6px}.qt-actions button{width:40px}}

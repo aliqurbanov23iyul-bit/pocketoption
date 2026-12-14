@@ -1,0 +1,332 @@
+.pr {
+  --card: #22293d;
+  --tile: #293248;
+  --ink: white;
+  color: var(--ink);
+}
+.pr .fm-menu {
+  animation: acc-in 0.2s;
+}
+.pr .fm-menu button {
+  transition: 0.2s;
+}
+.pr .fm-menu button {
+  font-weight: 400;
+  gap: 12px;
+}
+.pr .fm-menu small {
+  text-align: center;
+  margin: 18px;
+}
+.pr .fm-menu button:last-child {
+  justify-content: center;
+  background: transparent;
+  color: var(--muted);
+}
+.pr-page {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #191d30;
+  scrollbar-width: none;
+}
+.pr .fm-top {
+  background: inherit;
+}
+.pr .fm-top small {
+  color: #58d6bb;
+}
+.pr .fm-tabs button {
+  height: 36px;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
+  padding: 0 15px;
+}
+.pr .fm-tabs button:hover {
+  background: #1b43b8;
+  color: white;
+}
+.pr-flow {
+  display: grid;
+  gap: 20px;
+  padding: 0 20px 32px;
+  animation: acc-in 0.2s;
+}
+.pr-flow section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  background: var(--card);
+  padding: 28px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.pr-flow section:first-child {
+  min-height: 342px;
+}
+.pr-flow section:nth-child(2) {
+  min-height: 212px;
+}
+.pr-flow section:nth-child(3) {
+  min-height: 277px;
+}
+.pr h2,
+.pr-person,
+.pr-line,
+.pr-flow summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pr h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.pr h3 {
+  margin: 8px 0;
+  font-size: 17px;
+}
+.pr-flow :is(p, small) {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.pr-person > svg {
+  height: 66px;
+  width: 66px;
+  background: linear-gradient(135deg, #0a968d, #2f539e);
+  border-radius: 50%;
+  padding: 13px;
+  color: white;
+}
+.pr strong {
+  display: block;
+  font-size: 18px;
+}
+.pr-flow button,
+.pr-line :is(input, select) {
+  background: var(--tile);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 15px;
+  width: auto;
+  margin: 0;
+  max-width: 100%;
+}
+.pr-flow button:hover,
+.pr-flow button[aria-pressed="true"] {
+  border-color: var(--blue);
+}
+.pr-flow .pr-primary {
+  background: #087bcc;
+  color: white;
+}
+.pr-grid {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+}
+.pr-grid > div {
+  background: var(--tile);
+  padding: 16px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.pr-grid strong {
+  color: var(--ink);
+  margin-top: 10px;
+}
+.pr-flow section > div:not(.pr-person),
+.pr-flow details,
+.pr-flow progress {
+  width: 100%;
+}
+.pr-flow details {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.pr-flow progress {
+  accent-color: #009af9;
+  height: 9px;
+  display: block;
+  margin: 8px 0;
+}
+.pr-light {
+  --ink: #17243d;
+  --card: white;
+  --tile: #edf4fc;
+  --muted: #486385;
+  --line: #ccd9ea;
+  color-scheme: light;
+}
+.pr-light :is(.pr-page, .fm-menu) {
+  background: #e4edf6;
+}
+.pr-light .fm-menu button:not(:hover),
+.pr-light .pr-flow input,
+.pm-light select {
+  background: white;
+  color: #193452;
+}
+.pr-light .fm-top button {
+  color: white;
+}
+.pr-light .fm-top small,
+.pr-light summary,
+.pm-light summary {
+  color: #076299;
+}
+.pm-home .pm-alert {
+  height: 26px;
+  margin: 9px 0;
+  border-radius: 6px;
+}
+.pm-home .pm-balance {
+  min-height: 112px;
+}
+.pm-home .pm-two {
+  padding: 16px 16px 0;
+}
+.pm-home .pm-card > .pm-row {
+  color: var(--muted);
+}
+.pm-home .pm-card > .pm-row:enabled:hover {
+  color: inherit;
+}
+.pm .pm-row[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.pm .pm-row svg:last-child {
+  transition: transform 0.3s;
+}
+.pm-light .pm-alert {
+  color: #843c00;
+}
+.pm-light select {
+  color-scheme: light;
+}
+@media (max-width: 1023px) {
+  .pr.fm.on {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+  }
+  .pr .fm-top {
+    padding: 0 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .pr .fm-tabs {
+    gap: 6px;
+  }
+  .pr .fm-top small {
+    order: 3;
+    width: 100%;
+  }
+  .pr-flow {
+    padding: 0 10px 30px;
+  }
+  .pr-flow section {
+    padding: 17px;
+  }
+}
+@media (min-width: 1680px) and (min-height: 830px) {
+  dialog.pm {
+    zoom: 0.8;
+    height: 100dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr *,
+  .pm * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.pm-home .pm-row > svg:only-of-type:first-child {
+  margin-left: 0;
+}
+.pm-home .pm-row:disabled {
+  cursor: default;
+}
+.pr .fm-menu button:focus-visible {
+  outline: none;
+}
+.pr .fm-menu button:focus-visible .tip {
+  opacity: 1;
+}
+.pr .fm-menu button:focus-visible svg {
+  color: white;
+}
+.pr-page {
+  position: relative;
+}
+.pr-flow :is(button, input, select, summary) {
+  scroll-margin-top: 82px;
+}
+
+.pr .fm-tabs {
+  position: relative;
+}
+.pr .fm-tabs button[aria-pressed="true"]:not(:hover) {
+  background: #424655;
+  color: white;
+}
+.pr .fm-tabs button:hover {
+  background: #1b43b8;
+  color: white;
+}
+.pr .fm-tabs button:focus:not(:focus-visible) {
+  outline: 0;
+}
+.pm .pm-two button[aria-pressed]::after {
+  content: "";
+  border-radius: 50%;
+  background: #171d2c;
+  width: 15px;
+  height: 15px;
+}
+.pm .pm-two button[aria-pressed="true"]::after {
+  background: #009af9;
+  box-shadow:
+    inset 0 0 0 4px #009af9,
+    inset 0 0 0 8px white;
+}
+.pm .pm-switch i {
+  background: #8fa6bf;
+}
+.pm .pm-switch[aria-checked="true"] i {
+  background: #009af9;
+}
+.pm .pm-preview {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pm-preview span {
+  border-radius: 6px;
+  color: white;
+  padding: 8px 12px;
+}
+.pm .pm-note {
+  flex-wrap: wrap;
+}
+.pm .pm-head button[aria-label],
+.pm .pm-row {
+  flex-shrink: 0;
+}
+.pr-flow section {
+  overflow-wrap: anywhere;
+}
+.pr-light .fm-menu button:is(:focus-visible, :hover) {
+  background: #314361;
+  color: white;
+}
+.pr-flow h2 {margin:0}
+.pr-flow section:nth-child(2){gap:12px}
+.fm.pr .fm-tabs button[aria-pressed=false]:hover{background:#1b43b8;color:white}
