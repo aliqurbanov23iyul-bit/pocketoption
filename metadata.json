@@ -1,0 +1,6 @@
+{
+  "name": "OXINVO",
+  "description": "OXINVO — İnteraktiv Ticarət Terminalı Simulyatoru (Azərbaycan dilində önizləmə və qrafik simulyasiya interfeysi).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
