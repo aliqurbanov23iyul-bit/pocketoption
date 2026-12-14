@@ -683,10 +683,7 @@ export function ProfilePanel(p: Props) {
                   </button>
                 </div>
                 <div className="pm-card">
-                  <button disabled className="pm-row">
-                    <LogOut />
-                    Çıxış
-                  </button>
+                  <button className="pm-row" onClick={() => import("../../main").then(m=>m.logout())}><LogOut />Çıxış </button>
                 </div>
                 </div>
               </>

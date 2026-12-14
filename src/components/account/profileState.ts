@@ -6,7 +6,7 @@ export const languages =
     "|",
   );
 const defaults = {
-  nick: names[0],
+  nick: globalThis.document?.documentElement?.dataset?.account || names[0],
   avatar: 0,
   lang: "Azərbaycan",
   zone: 4,
@@ -24,13 +24,13 @@ const defaults = {
   } as Record<string, boolean>,
 };
 type Settings = typeof defaults;
-const key = "qt.profile.v1";
+const key = "qt.profile.v1."+globalThis.document?.documentElement?.dataset?.account;
 function read(): Settings {
   try {
     const d = JSON.parse(localStorage.getItem(key) || "null");
     if (
       !d ||
-      !names.includes(d.nick) ||
+      (!names.includes(d.nick) && d.nick !== defaults.nick) ||
       !languages.includes(d.lang) ||
       ![0, 1, 2, 3].includes(d.avatar) ||
       !Number.isInteger(d.zone) ||

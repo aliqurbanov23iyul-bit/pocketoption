@@ -1,0 +1,70 @@
+.qtgate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: radial-gradient(ellipse at top, #203758, #101624 70%);
+  color: #edf4ff;
+  font: 15px/1.5 system-ui;
+  padding: 20px;
+}
+.qtgate section {
+  margin: auto;
+  width: min(410px, 100%);
+  padding: 30px;
+  background: #192338;
+  border: 1px solid #31425e;
+  border-radius: 22px;
+  box-shadow: 0 18px 60px #0003;
+}
+.qtgate small {
+  color: #78bdff;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+.qtgate h1 {
+  font: bold 27px system-ui;
+  margin: 12px 0;
+}
+.qtgate p {
+  color: #b1c1db;
+  margin: 14px 0;
+}
+.qtgate label {
+  display: block;
+  margin: 16px 0;
+}
+.qtgate input,
+.qtgate button {
+  display: block;
+  border-radius: 10px;
+  width: 100%;
+  padding: 12px;
+  margin-top: 7px;
+  background: #10192a;
+  border: 1px solid #354661;
+  color: white;
+}
+.qtgate button {
+  background: #176acf;
+  cursor: pointer;
+  font-weight: 600;
+}
+.qtgate button.alt {
+  background: transparent;
+  color: #8ecaff;
+  border: 0;
+}
+.qtgate [role="alert"] {
+  color: #ffaaaa;
+}
+.qtgate article {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid #354661;
+  overflow-wrap: anywhere;
+}
+.qtgate span {
+  color: #9aaeca;
+}
