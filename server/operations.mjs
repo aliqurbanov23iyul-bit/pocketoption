@@ -188,6 +188,7 @@ async function view(q, u) {
     ].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
   }));
   delete data.ledger;
+  data.telegram.subscribers = (await q("select count(*)::int as n from qt_tg_subscribers"))[0].n;
   data.telegram.maskedToken = process.env.TELEGRAM_BOT_TOKEN ? "••••••••" : "—";
   return data;
 }
@@ -513,3 +514,4 @@ export async function operate(r) {
     return view(q, u);
   });
 }
+

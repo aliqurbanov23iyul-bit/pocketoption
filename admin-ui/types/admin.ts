@@ -133,7 +133,7 @@ export interface AuthorizedTelegramAccount {
   addedAt: string;
 }
 
-export interface TelegramBotState {
+export interface TelegramBotState { subscribers?: number;
   connected: boolean;
   botUsername: string;
   channelId: string;
@@ -233,3 +233,4 @@ export interface AdminSession {
   loggedInAt: string;
   tokenPreview: string;
 }
+

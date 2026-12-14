@@ -1,3 +1,4 @@
+import {Broadcast} from '../Broadcast'
 import React, { useState } from 'react';
 import { Bot, Plus, Power, Send, Trash2 } from 'lucide-react';
 import type { OtcAsset, TelegramBotState, TradeDirection } from '../../types/admin';
@@ -128,7 +129,7 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
         </div>
       </div>
 
-      {/* Send Test Message + Bot Settings */}
+      <Broadcast count={telegram.subscribers||0} connected={telegram.connected}/>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Test Signal Sender */}
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 sm:p-6">
@@ -425,3 +426,4 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
     </div>
   );
 };
+
