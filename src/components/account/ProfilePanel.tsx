@@ -103,6 +103,7 @@ const stats = [
   "Ticarət gəliri",
 ];
 export function ProfilePanel(p: Props) {
+  const info = document.documentElement.dataset;
   const [route, navigate] = useState(""),
     [fold, expand] = useState(""),
     [stamp, refresh] = useState("");
@@ -492,7 +493,7 @@ export function ProfilePanel(p: Props) {
         <>
           <div className="pm-note">
             <ShieldCheck />
-            SIM-01 · Təsdiq tələb edilmir
+            {info.uid} · Təsdiq tələb edilmir
           </div>
           <button className="pm-row" onClick={() => p.openPage(1)}>
             Profil <ChevronRight />
@@ -609,8 +610,9 @@ export function ProfilePanel(p: Props) {
               <>
                 <div className="pm-id">
                   <span className="pm-photo">{p.d.avatar ? <Avatar/> : <img src="/assets/icons/profile/avatar.svg" alt="" />}</span>
-                  <div><strong>{p.d.nick}</strong><small>{p.masked ? "••••" : "ID SIM-01"}</small></div>
-                  <small className="pm-region">Azərbaycan 🇦🇿</small>
+                  <div className="qt-name"><strong>{p.d.nick}</strong>
+ <small>{p.masked ? "••••" : <button type="button" title="ID-ni kopyala" onClick={e=>{e.stopPropagation();void navigator.clipboard.writeText(info.uid||"")}}>ID {info.uid} ⧉</button>}</small></div>
+ <div className="qt-contact"><small>{p.masked?"••••":info.email||"Gmail əlavə edilməyib"}</small><small>{p.masked?"••••":info.ip||"IP məlum deyil"} <svg aria-label="Azərbaycan" role="img" viewBox="0 0 24 24" width="16" height="16" style={{display:"inline",borderRadius:"50%"}}><path fill="#00a3dd" d="M0 0h24v8H0z"/><path fill="#ef3340" d="M0 8h24v8H0z"/><path fill="#00965e" d="M0 16h24v8H0z"/><circle cx="10" cy="12" r="3.4" fill="white"/><circle cx="11" cy="12" r="2.8" fill="#ef3340"/><path fill="white" d="m15 9 .6 1.6 1.5-.7-.7 1.5 1.6.6-1.6.6.7 1.5-1.5-.7L15 15l-.6-1.6-1.5.7.7-1.5L12 12l1.6-.6-.7-1.5 1.5.7z"/></svg></small></div>
                 </div>
                 <div className="pm-balance">
                   <span>

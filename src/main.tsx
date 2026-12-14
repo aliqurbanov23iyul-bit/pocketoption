@@ -71,8 +71,21 @@ function Gate() {
               placeholder="3–32 simvol"
             />
           </label>
+          {register && !admin && (
+            <label>
+              Gmail ünvanı
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="adınız@gmail.com"
+                maxLength={74}
+              />
+            </label>
+          )}
           <label>
-            Şifrə
+            {register ? "Yeni QT şifrəsi (Gmail şifrənizi yazmayın)" : "Şifrə"}
             <input
               type="password"
               name="password"
@@ -152,7 +165,13 @@ async function boot() {
         </section>
       </main>,
     );
-  document.documentElement.dataset.account = user.name;
+  Object.assign(document.documentElement.dataset, {
+    account: user.name,
+    display: user.display || user.name,
+    uid: user.id,
+    email: user.email || "",
+    ip: user.ip || "",
+  });
   const { default: App } = await import("./App");
   root.render(<Terminal App={App} />);
 }

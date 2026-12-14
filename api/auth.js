@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { neon } from "@neondatabase/serverless";
 import { randomBytes, createHash, timingSafeEqual, scrypt } from "node:crypto";
 import { promisify } from "node:util";
@@ -9,6 +10,10 @@ const env = process.env;
 let ready;
 async function init(q) {
   await q`CREATE TABLE IF NOT EXISTS qt_users(name text primary key, salt text not null, digest text not null, created timestamptz default now())`;
+  await q`CREATE SEQUENCE IF NOT EXISTS qt_public_id START 10000000`;
+  await q`ALTER TABLE qt_users ADD COLUMN IF NOT EXISTS public_id bigint NOT NULL DEFAULT nextval('qt_public_id'), ADD COLUMN IF NOT EXISTS email text, ADD COLUMN IF NOT EXISTS display_name text`;
+  await q`CREATE UNIQUE INDEX IF NOT EXISTS qt_unique_id ON qt_users(public_id)`;
+  await q`CREATE UNIQUE INDEX IF NOT EXISTS qt_unique_email ON qt_users(lower(email))`;
   await q`CREATE TABLE IF NOT EXISTS qt_sessions(token text primary key, name text not null, admin boolean not null, expires timestamptz not null)`;
   await q`CREATE TABLE IF NOT EXISTS qt_limits(k text primary key, n int, expires timestamptz)`;
 }
@@ -35,11 +40,22 @@ export default async function handler(req, res) {
     const adminName = env.ADMIN_USERNAME?.toLowerCase();
     if (req.method === "GET") {
       const [user] =
-        await q`select name,admin from qt_sessions where token=${token} and expires>now()`;
+        await q`select s.name,s.admin,u.public_id::text as id,u.email,u.display_name as display from qt_sessions s left join qt_users u on u.name=s.name and not s.admin where s.token=${token} and expires>now()`;
       if (user?.admin) {
         const users =
           await q`select name,created from qt_users order by created desc limit 500`;
         return res.json({ user, users, telegram: !!env.TELEGRAM_BOT_TOKEN });
+      }
+      if (user) {
+        const address = String(
+          req.headers["x-vercel-forwarded-for"] ||
+            req.headers["x-real-ip"] ||
+            req.headers["x-forwarded-for"] ||
+            "",
+        )
+          .split(",")[0]
+          .trim();
+        user.ip = isIP(address) ? address : null;
       }
       return res.json({ user: user || null });
     }
@@ -100,11 +116,21 @@ export default async function handler(req, res) {
         })
       ).toString("hex");
       if (register) {
+        const email =
+          typeof req.body.email === "string"
+            ? req.body.email.trim().toLowerCase()
+            : "";
+        if (
+          !/^[a-z0-9](?:[a-z0-9.]{0,62}[a-z0-9])?@gmail[.]com$/.test(email) ||
+          email.includes("..")
+        )
+          return fail(400, "Düzgün Gmail ünvanı daxil edin.");
         const added =
           name === adminName
             ? []
-            : await q`insert into qt_users(name,salt,digest) values(${name},${salt},${digest}) on conflict do nothing returning name`;
-        if (!added.length) return fail(409, "Bu ad artıq istifadə olunur.");
+            : await q`insert into qt_users(name,salt,digest,email,display_name) values(${name},${salt},${digest},${email},${username}) on conflict do nothing returning name`;
+        if (!added.length)
+          return fail(409, "Bu ad və ya Gmail ünvanı artıq istifadə olunur.");
       } else if (!row || !equal(digest, row.digest)) return denied();
       if (action === "delete") {
         const [own] =

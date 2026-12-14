@@ -184,7 +184,7 @@ export function ProfilePages({
       <div>
         <strong>{d.nick}</strong>
         <small>
-          SIM-01 · {club.level} · {club.xp} XP
+          {document.documentElement.dataset.uid} · {club.level} · {club.xp} XP
         </small>
       </div>
     </div>
@@ -345,7 +345,7 @@ export function ProfilePages({
                       <ShieldCheck />
                       İdentifikasiya statusu
                     </h2>
-                    <strong>SIM-01 · Təsdiq tələb edilmir</strong>
+                    <strong>{document.documentElement.dataset.uid} · Təsdiq tələb edilmir</strong>
                     <p>Yerli simulyasiyada sənəd və şəxsi məlumat toplanmır.</p>
                     <button onClick={() => go(3)}>
                       Təhlükəsizlik <ChevronRight />
@@ -430,7 +430,7 @@ export function ProfilePages({
                   </h2>
                   <p>Nümunə statusları · Yalnız oxumaq üçün</p>
                   {[
-                    ["Hesab · SIM-01", "Real hesaba giriş yoxdur."],
+                    ["Hesab · " + document.documentElement.dataset.uid, "Real hesaba giriş yoxdur."],
                     [
                       "İki mərhələli doğrulama · Deaktiv",
                       "Təlim rejimində təhlükəsizlik kodu tələb edilmir.",

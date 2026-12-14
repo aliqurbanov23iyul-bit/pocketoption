@@ -6,7 +6,7 @@ export const languages =
     "|",
   );
 const defaults = {
-  nick: globalThis.document?.documentElement?.dataset?.account || names[0],
+  nick: globalThis.document?.documentElement?.dataset?.display || names[0],
   avatar: 0,
   lang: "Azərbaycan",
   zone: 4,
