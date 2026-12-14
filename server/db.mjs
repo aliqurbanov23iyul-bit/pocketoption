@@ -1,3 +1,4 @@
+import pg from "pg";
 import fs from "node:fs";
 import { randomBytes, scrypt, createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
@@ -11,11 +12,11 @@ const url = process.env.QT_DB
 const local = !url;
 if (local) delete process.env.TELEGRAM_BOT_TOKEN;
 if (local && !process.env.QT_DB) throw Error("DATABASE_URL required");
-export const db = local
-  ? new (await import("@electric-sql/pglite")).PGlite(
-      process.env.QT_DB || "../work/qt-pg",
-    )
-  : new (await import("pg")).Pool({
+const embedded = local ? import('@electric-sql/pglite').then(({PGlite})=>new PGlite(process.env.QT_DB)) : null;
+export const db = local ? {
+ transaction: async fn=>(await embedded).transaction(fn),
+ close: async ()=>(await embedded).close()
+} : new pg.Pool({
       connectionString: url,
       enableChannelBinding: true,
       connectionTimeoutMillis: 10000,
