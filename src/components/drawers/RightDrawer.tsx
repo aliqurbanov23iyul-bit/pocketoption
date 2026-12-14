@@ -1,9 +1,8 @@
-import { current, act } from "../../session";
-import { SAMPLE_ASSETS as catalog } from "../../data/sampleAssets";
 import { Pending, type PendingProps } from "./Pending";
 import React, { useState } from "react";
 import {
   SAMPLE_PENDING_ORDERS,
+  SAMPLE_SIGNALS,
   SAMPLE_SOCIAL_TRADERS,
 } from "../../data/mockPanelsData";
 import type { RightDrawerSection, SimulatedTrade } from "../../types/trading";
@@ -198,9 +197,9 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => act("extend", { id: tr.id })}
-                          title="Bu əməliyyatın müddətini ikiqat artır"
-                          className="flex-1 h-7 rounded bg-[#1E2335]/60 text-[11px] text-[#8EA5C0]/55 flex items-center justify-center gap-1 cursor-pointer"
+                          disabled
+                          title="Yalnız önizləmə"
+                          className="flex-1 h-7 rounded bg-[#1E2335]/60 text-[11px] text-[#8EA5C0]/55 flex items-center justify-center gap-1 cursor-not-allowed"
                         >
                           <AppIcon name="trading/rollover" size={12} />
                           <span>Uzat</span>
@@ -300,77 +299,60 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
 
           <div className="flex-1 overflow-y-auto oxinvo-scroll p-2.5 space-y-2">
             <div className="p-2 rounded bg-[#23283B] border border-[#8EA5C0]/12 text-[11px] text-[#8EA5C0]">
-              Telegram · Sintetik testlər · Real proqnoz deyil.
+              Nümunə vizual siqnallar — maliyyə məsləhəti deyil.
             </div>
-            {current.signals
-              .slice(0, signalsTab === "updates" ? 2 : 30)
-              .map((r: any) => {
-                const sig = {
-                  id: r.id,
-                  direction: r.expected,
-                  assetSymbol: catalog.find((a) => a.id === r.asset)?.symbol,
-                  timeframe: r.duration + " s",
-                  timeAgo: r.result || "Gözləyir",
-                  strength: 3,
-                  note:
-                    [+r.t, +r.t + r.duration * 1000]
-                      .map((t) =>
-                        new Date(t).toLocaleTimeString("az-AZ", {
-                          timeZone: "Asia/Baku",
-                        }),
-                      )
-                      .join(" → ") + " Bakı",
-                };
-                const isBuy = sig.direction === "buy";
-                return (
-                  <div
-                    key={sig.id}
-                    className="p-2.5 rounded-md bg-[#23283B] border border-[#8EA5C0]/15 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">
-                        {sig.assetSymbol} · {sig.timeframe}
-                      </span>
-                      <span className="text-[11px] text-[#8EA5C0]">
-                        {sig.timeAgo}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold">
-                        <AppIcon
-                          name={isBuy ? "trading/buy" : "trading/sell"}
-                          size={14}
-                          color={isBuy ? "#32AC41" : "#F3382C"}
-                        />
-                        <span
-                          className={
-                            isBuy ? "text-[#32AC41]" : "text-[#F3382C]"
-                          }
-                        >
-                          {isBuy ? "Alış yönü" : "Satış yönü"}
-                        </span>
-                      </div>
-                      <div
-                        className="flex items-center gap-0.5"
-                        title="Siqnal gücü"
-                      >
-                        {[1, 2, 3].map((bar) => (
-                          <span
-                            key={bar}
-                            className={`w-1.5 rounded-sm ${
-                              bar <= sig.strength
-                                ? "bg-[#32AC41]"
-                                : "bg-[#8EA5C0]/25"
-                            }`}
-                            style={{ height: 6 + bar * 3 }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="text-[11px] text-[#8EA5C0]">{sig.note}</div>
+            {(signalsTab === "updates"
+              ? SAMPLE_SIGNALS.slice(0, 2)
+              : SAMPLE_SIGNALS
+            ).map((sig) => {
+              const isBuy = sig.direction === "buy";
+              return (
+                <div
+                  key={sig.id}
+                  className="p-2.5 rounded-md bg-[#23283B] border border-[#8EA5C0]/15 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-white">
+                      {sig.assetSymbol} · {sig.timeframe}
+                    </span>
+                    <span className="text-[11px] text-[#8EA5C0]">
+                      {sig.timeAgo}
+                    </span>
                   </div>
-                );
-              })}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold">
+                      <AppIcon
+                        name={isBuy ? "trading/buy" : "trading/sell"}
+                        size={14}
+                        color={isBuy ? "#32AC41" : "#F3382C"}
+                      />
+                      <span
+                        className={isBuy ? "text-[#32AC41]" : "text-[#F3382C]"}
+                      >
+                        {isBuy ? "Alış yönü" : "Satış yönü"}
+                      </span>
+                    </div>
+                    <div
+                      className="flex items-center gap-0.5"
+                      title="Siqnal gücü"
+                    >
+                      {[1, 2, 3].map((bar) => (
+                        <span
+                          key={bar}
+                          className={`w-1.5 rounded-sm ${
+                            bar <= sig.strength
+                              ? "bg-[#32AC41]"
+                              : "bg-[#8EA5C0]/25"
+                          }`}
+                          style={{ height: 6 + bar * 3 }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-[#8EA5C0]">{sig.note}</div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -407,12 +389,13 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
       {section === "express" && (
         <div className="flex-1 overflow-y-auto oxinvo-scroll p-3 space-y-2.5">
           <div className="p-2.5 rounded-md bg-[#262C41] border border-[#8EA5C0]/20 text-[11px] text-[#8EA5C0]">
-            İki ayrıca ticarət açılır. Hər biri 1 ₼, ümumi 2 ₼.
+            Ekspress ticarət çoxlu proqnozların birləşdirilməsi üçün vizual
+            önizləmədir (deaktivdir).
           </div>
           <div className="p-3 rounded-md bg-[#23283B] border border-[#8EA5C0]/12 space-y-2 opacity-80">
             <div className="flex items-center justify-between text-xs font-semibold text-white">
-              <span>Kombinasiya (2 aktiv)</span>
-              <span className="text-[#32AC41] tabular-nums">2 ₼</span>
+              <span>Nümunə Kombinasiya (2 aktiv)</span>
+              <span className="text-[#32AC41] tabular-nums">+164%</span>
             </div>
             <div className="text-[11px] text-[#8EA5C0]">
               1. EUR/USD — Alış (M1)
@@ -422,10 +405,10 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => act("express")}
-              className="w-full h-8 rounded bg-[#1E2335] text-[11px] text-[#8EA5C0]/60 cursor-pointer"
+              disabled
+              className="w-full h-8 rounded bg-[#1E2335] text-[11px] text-[#8EA5C0]/60 cursor-not-allowed"
             >
-              Hər ikisini aç · 2 ₼
+              Önizləmə rejimində deaktivdir
             </button>
           </div>
         </div>

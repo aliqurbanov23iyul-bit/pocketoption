@@ -190,12 +190,13 @@ export const Header: React.FC<HeaderProps> = ({
               <section>
                 <div className="qt-row">
                   <Coins />
-                  <div>Virtual kassa<small>AZN</small></div>
+                  <div>QT Real<small>{masked ? '••••' : currency === 'AZN' ? '₼0' : '$0'}</small></div>
+                  <button className="qt-unit" aria-label="Valyutanı dəyiş" onClick={switchCurrency}>{currency}</button>
                 </div>
                 <div className="qt-actions">
                   <button onClick={() => showFinance(0)}><Wallet/> Balansı artırın</button>
                   <button onClick={() => showFinance(2)} aria-label="Çıxarış" title="Çıxarış"><ArrowDownToLine/></button>
-                  <button onClick={()=>showFinance(3)} title="Tarixçə"><ArrowLeftRight/></button>
+                  <button onClick={switchCurrency} aria-label="USD / AZN" title="USD / AZN"><ArrowLeftRight/></button>
                 </div>
               </section>
               <details>
@@ -205,7 +206,23 @@ export const Header: React.FC<HeaderProps> = ({
                 </summary>
                 <div className="p-3">
                                     <div className="mt-2 flex items-center justify-between gap-2">
-                    <span>AZN</span><button
+                    <div className="flex items-center gap-1 bg-[#1E2335] rounded p-0.5">
+                      {(["USD", "AZN"] as const).map((curr) => (
+                        <button
+                          key={curr}
+                          type="button"
+                          onClick={() => onChangeCurrency(curr)}
+                          className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors ${
+                            currency === curr
+                              ? "bg-[#3099F5] text-white"
+                              : "text-[#8EA5C0] hover:text-white"
+                          }`}
+                        >
+                          {curr}
+                        </button>
+                      ))}
+                    </div>
+                    <button
                       type="button"
                       onClick={() => {
                         onResetBalance();
@@ -218,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
                         size={12}
                         color="#3099F5"
                       />
-                      <span>Mənim kassam</span>
+                      <span>50 000 AZN sıfırla</span>
                     </button>
                   </div>
                 </div>

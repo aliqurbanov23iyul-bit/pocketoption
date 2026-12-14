@@ -1,5 +1,3 @@
-> QT Terminal full-stack sürümü için QT-Kurulum.md dosyasını izleyin. Aşağıda arşivdeki ilk sürümün notları korunmuştur.
-
 # OXINVO — Ticarət Terminalı Simulyatoru
 
 Azərbaycan dilində hazırlanmış, müstəqil mənbə koduna və orijinal brendinqə malik interaktiv ticarət terminalı interfeysi.

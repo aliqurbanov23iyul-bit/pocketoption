@@ -1,5 +1,3 @@
-import { Security } from "../../Access";
-import { current, act } from "../../session";
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
   ChartColumnBig,
@@ -164,7 +162,8 @@ export function ProfilePages({
       const nav = active.parentElement!;
       nav.scrollLeft = Math.max(
         0,
-        active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2,
+        active.offsetLeft -
+          (nav.clientWidth - active.offsetWidth) / 2,
       );
     }
   }, [page, covered]);
@@ -185,7 +184,7 @@ export function ProfilePages({
       <div>
         <strong>{d.nick}</strong>
         <small>
-          {current.user.id} · {club.level} · {club.xp} XP
+          SIM-01 · {club.level} · {club.xp} XP
         </small>
       </div>
     </div>
@@ -212,7 +211,7 @@ export function ProfilePages({
                 </button>
               );
             })}
-
+            
             <button onClick={close}>
               <X />
               Bağla
@@ -234,7 +233,7 @@ export function ProfilePages({
                   </button>
                 ))}
               </nav>
-
+              
               <button aria-label="Geri" onClick={back}>
                 <ChevronLeft />
               </button>
@@ -313,20 +312,20 @@ export function ProfilePages({
                           <I />
                         </button>
                       ))}
-                      <input
+                      <select
                         aria-label="Ləqəb"
-                        maxLength={36}
                         value={nick}
                         onChange={(e) => setNick(e.target.value)}
-                      />
+                      >
+                        {names.map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="pr-line">
                       <button
                         className="pr-primary"
-                        onClick={async () => {
-                          if (await act("profile", { nick, avatar }))
-                            d.patch({ nick, avatar });
-                        }}
+                        onClick={() => d.patch({ nick, avatar })}
                       >
                         <Check />
                         Saxla
@@ -346,12 +345,7 @@ export function ProfilePages({
                       <ShieldCheck />
                       İdentifikasiya statusu
                     </h2>
-                    <strong>
-                      {current.user.id} · {current.user.email} ·{" "}
-                      {new Date(current.user.created).toLocaleDateString(
-                        "az-AZ",
-                      )}
-                    </strong>
+                    <strong>SIM-01 · Təsdiq tələb edilmir</strong>
                     <p>Yerli simulyasiyada sənəd və şəxsi məlumat toplanmır.</p>
                     <button onClick={() => go(3)}>
                       Təhlükəsizlik <ChevronRight />
@@ -434,7 +428,24 @@ export function ProfilePages({
                     <ShieldCheck />
                     Təhlükəsizlik
                   </h2>
-                  <Security />
+                  <p>Nümunə statusları · Yalnız oxumaq üçün</p>
+                  {[
+                    ["Hesab · SIM-01", "Real hesaba giriş yoxdur."],
+                    [
+                      "İki mərhələli doğrulama · Deaktiv",
+                      "Təlim rejimində təhlükəsizlik kodu tələb edilmir.",
+                    ],
+                    [
+                      "Məlumatların saxlanması · Yerli",
+                      "Demo seçimləri brauzerdə saxlanılır.",
+                    ],
+                    ["İdentifikasiya · Tələb edilmir", "Sənəd qəbul edilmir."],
+                  ].map(([a, b]) => (
+                    <details key={a}>
+                      <summary>{a}</summary>
+                      {b}
+                    </details>
+                  ))}
                 </section>
               )}
               {page === 4 && (

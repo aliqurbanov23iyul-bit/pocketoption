@@ -1,4 +1,3 @@
-import { act } from "../../session";
 import React, { useState } from "react";
 import type { SampleAsset, TradeDirection } from "../../types/trading";
 export type Order = {
@@ -36,14 +35,19 @@ export function Pending({
     [target, setTarget] = useState("");
   const timed = mode === "time";
   function add(direction: TradeDirection) {
-    act("order", {
-      id: asset.id,
-      direction,
-      amount,
-      term,
-      delay: timed ? delay : 0,
-      target: timed ? null : +target,
-    });
+    setOrders((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        direction,
+        asset,
+        amount,
+        term,
+        due: timed ? performance.now() + delay * 1000 : 0,
+        sign: price < +target ? 1 : -1,
+        target: +target,
+      },
+    ]);
   }
   return (
     <div className="space-y-3 text-xs p-3 bg-[#23283b] rounded-lg">
@@ -92,7 +96,7 @@ export function Pending({
           {o.due ? Math.ceil((o.due - nowMs) / 1000) + " s" : o.target}
           <button
             className="block text-blue-300 p-1"
-            onClick={() => act("cancelOrder", { id: o.id })}
+            onClick={() => setOrders((a) => a.filter((i) => i !== o))}
           >
             Ləğv et
           </button>

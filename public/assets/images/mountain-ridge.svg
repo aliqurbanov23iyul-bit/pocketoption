@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1983 793" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171B2A" />
+      <stop offset="48%" stop-color="#1B2133" />
+      <stop offset="100%" stop-color="#151927" />
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#27324A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#171B2A" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#283249" />
+      <stop offset="100%" stop-color="#1B2131" />
+    </linearGradient>
+    <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22293D" />
+      <stop offset="100%" stop-color="#171C2B" />
+    </linearGradient>
+    <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C2233" />
+      <stop offset="100%" stop-color="#141825" />
+    </linearGradient>
+    <linearGradient id="snowRidge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#526485" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#2A344B" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1983" height="793" fill="url(#sky)" />
+  <ellipse cx="980" cy="210" rx="820" ry="180" fill="url(#mist)" />
+
+  <!-- Distant alpine ridge silhouettes -->
+  <path
+    d="M0 410 L110 345 L185 378 L310 272 L405 322 L530 228 L645 292 L760 214 L870 288 L995 162 L1115 248 L1235 190 L1375 278 L1490 218 L1630 296 L1760 245 L1890 315 L1983 275 L1983 793 L0 793 Z"
+    fill="url(#ridgeFar)"
+    opacity="0.72"
+  />
+
+  <!-- Subtle light-catching ridge facets on distant peaks -->
+  <path
+    d="M530 228 L575 268 L545 310 L495 275 Z M995 162 L1060 232 L1015 275 L958 228 Z M1235 190 L1295 248 L1245 280 L1200 242 Z M1490 218 L1550 272 L1510 300 L1460 264 Z"
+    fill="url(#snowRidge)"
+  />
+
+  <!-- Midground rugged mountain massif -->
+  <path
+    d="M0 485 L95 430 L215 478 L345 362 L440 415 L575 318 L690 398 L815 325 L945 390 L1085 268 L1190 342 L1315 292 L1455 385 L1580 335 L1715 415 L1845 368 L1983 435 L1983 793 L0 793 Z"
+    fill="url(#ridgeMid)"
+    opacity="0.88"
+  />
+
+  <!-- Subtle snow streaks & crevice shadows -->
+  <path
+    d="M575 318 L635 385 L595 435 L545 375 Z M1085 268 L1152 348 L1102 415 L1045 352 Z M1315 292 L1388 362 L1342 408 L1282 350 Z M345 362 L405 422 L360 458 L312 410 Z"
+    fill="url(#snowRidge)"
+    opacity="0.78"
+  />
+  <path
+    d="M575 318 L510 420 L465 445 L545 375 Z M1085 268 L985 405 L945 390 L1045 352 Z M1315 292 L1235 388 L1190 342 L1282 350 Z"
+    fill="#121623"
+    opacity="0.48"
+  />
+
+  <!-- Foreground dark valley ridges -->
+  <path
+    d="M0 595 L140 535 L270 582 L410 495 L555 568 L710 488 L850 555 L1020 462 L1170 538 L1340 472 L1495 552 L1665 498 L1825 570 L1983 518 L1983 793 L0 793 Z"
+    fill="url(#ridgeNear)"
+  />
+
+  <!-- Valley atmospheric fade -->
+  <rect y="540" width="1983" height="253" fill="url(#ridgeNear)" opacity="0.45" />
+</svg>

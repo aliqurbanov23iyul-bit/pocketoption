@@ -54,14 +54,14 @@ function step(t: number) {
         : 900;
 }
 export function at(a: SampleAsset, t: number) {
-  const d = 0.25,
+  const d = step(t),
     k = Math.floor(t / d) * d,
     f = (t - k) / d;
   return +(sample(a, k) * (1 - f) + sample(a, k + d) * f).toFixed(a.decimals);
 }
 export const quote = (a: SampleAsset, ms: number) =>
   at(a, (performance.timeOrigin + ms) / 1000);
-export function bar(a: SampleAsset, start: number, end: number) {
+function bar(a: SampleAsset, start: number, end: number) {
   const key = a.id + "|" + start + "|" + end;
   const cached = cache.get(key);
   if (cached) return cached;
@@ -73,7 +73,7 @@ export function bar(a: SampleAsset, start: number, end: number) {
     const d = step(t);
     t = (Math.floor(t / d) + 1) * d;
     if (t >= end) break;
-    const x = at(a, t);
+    const x = sample(a, t);
     high = Math.max(high, x);
     low = Math.min(low, x);
   }

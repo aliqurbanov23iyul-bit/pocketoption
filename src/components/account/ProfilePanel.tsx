@@ -1,4 +1,3 @@
-import { current, act } from "../../session";
 import { audioEngine } from "../../utils/audioEngine";
 import {
   languages,
@@ -493,12 +492,12 @@ export function ProfilePanel(p: Props) {
         <>
           <div className="pm-note">
             <ShieldCheck />
-            {current.user.id} · {current.user.email}
+            SIM-01 · Təsdiq tələb edilmir
           </div>
           <button className="pm-row" onClick={() => p.openPage(1)}>
             Profil <ChevronRight />
           </button>
-          <p>Şəxsiyyət vəsiqəsi və bank məlumatları toplanmır.</p>
+          <p>E-poçt, şəxsiyyət vəsiqəsi və bank məlumatları toplanmır.</p>
         </>
       );
     if (route === "Dəstək")
@@ -609,17 +608,8 @@ export function ProfilePanel(p: Props) {
             {root ? (
               <>
                 <div className="pm-id">
-                  <span className="pm-photo">
-                    {p.d.avatar ? (
-                      <Avatar />
-                    ) : (
-                      <img src="/assets/icons/profile/avatar.svg" alt="" />
-                    )}
-                  </span>
-                  <div>
-                    <strong>{p.d.nick}</strong>
-                    <small>{p.masked ? "••••" : "ID " + current.user.id}</small>
-                  </div>
+                  <span className="pm-photo">{p.d.avatar ? <Avatar/> : <img src="/assets/icons/profile/avatar.svg" alt="" />}</span>
+                  <div><strong>{p.d.nick}</strong><small>{p.masked ? "••••" : "ID SIM-01"}</small></div>
                   <small className="pm-region">Azərbaycan 🇦🇿</small>
                 </div>
                 <div className="pm-balance">
@@ -635,75 +625,69 @@ export function ProfilePanel(p: Props) {
                   </button>
                 </div>
                 <div className="pm-sections">
-                  <div className="pm-card">
-                    <div className="pm-two">
-                      <button onClick={() => navigate("Başlanğıc")}>
-                        <Coins color="#ffce5c" />
-                        {p.masked ? "•••" : "0.00"}
-                      </button>
-                      <button onClick={() => navigate("Başlanğıc")}>
-                        <Gem color="#50ebce" />
-                        {p.masked ? "•••" : "0"}
-                      </button>
-                    </div>
-                    {accordion("Tərəqqiniz", ChartColumn, progress)}
+                <div className="pm-card">
+                  <div className="pm-two">
+                    <button onClick={() => navigate("Başlanğıc")}>
+                      <Coins color="#ffce5c" />
+                      {p.masked ? "•••" : "0.00"}
+                    </button>
+                    <button onClick={() => navigate("Başlanğıc")}>
+                      <Gem color="#50ebce" />
+                      {p.masked ? "•••" : "0"}
+                    </button>
                   </div>
-                  <div className="pm-card">
-                    {accordion(
-                      "Bugünkü Statistika",
-                      ChartPie,
-                      <div className="pm-pad">
-                        <div className="pm-stat">
-                          Demo statistikası
-                          <button
-                            onClick={() => refresh(localTime(zone).slice(11))}
-                          >
-                            <RefreshCw />
-                            {stamp || "Yeniləyin"}
-                          </button>
-                        </div>
-                        {stats.map((s, i) => (
-                          <div key={s} className="pm-stat">
-                            {s}
-                            <b>{values[i]}</b>
-                          </div>
-                        ))}
+                  {accordion("Tərəqqiniz", ChartColumn, progress)}
+                </div>
+                <div className="pm-card">
+                  {accordion(
+                    "Bugünkü Statistika",
+                    ChartPie,
+                    <div className="pm-pad">
+                      <div className="pm-stat">
+                        Demo statistikası
                         <button
-                          className="pm-row"
-                          onClick={() => p.openPage(0)}
+                          onClick={() => refresh(localTime(zone).slice(11))}
                         >
-                          Ticarət profili
-                          <ChevronRight />
+                          <RefreshCw />
+                          {stamp || "Yeniləyin"}
                         </button>
-                      </div>,
-                    )}
-                  </div>
-                  <div className="pm-card">
-                    <button
-                      className="pm-row"
-                      onClick={() => navigate("Parametrlər")}
-                    >
-                      <Settings />
-                      Parametrlər
-                      <ChevronRight />
-                    </button>
-                    {accordion(lang, Languages, langs)}
-                  </div>
-                  <div className="pm-card">
-                    <button
-                      className="pm-row"
-                      onClick={() => navigate("Dəstək")}
-                    >
-                      <MessagesSquare />
-                      Dəstək<b>1</b>
-                    </button>
-                  </div>
-                  <div className="pm-card">
-                    <button onClick={() => act("logout")} className="pm-row">
-                      <LogOut />
-                      Çıxış
-                    </button>
-                  </div>
+                      </div>
+                      {stats.map((s, i) => (
+                        <div key={s} className="pm-stat">
+                          {s}
+                          <b>{values[i]}</b>
+                        </div>
+                      ))}
+                      <button className="pm-row" onClick={() => p.openPage(0)}>
+                        Ticarət profili
+                        <ChevronRight />
+                      </button>
+                    </div>,
+                  )}
+                </div>
+                <div className="pm-card">
+                  <button
+                    className="pm-row"
+                    onClick={() => navigate("Parametrlər")}
+                  >
+                    <Settings />
+                    Parametrlər
+                    <ChevronRight />
+                  </button>
+                  {accordion(lang, Languages, langs)}
+                </div>
+                <div className="pm-card">
+                  <button className="pm-row" onClick={() => navigate("Dəstək")}>
+                    <MessagesSquare />
+                    Dəstək<b>1</b>
+                  </button>
+                </div>
+                <div className="pm-card">
+                  <button disabled className="pm-row">
+                    <LogOut />
+                    Çıxış
+                  </button>
+                </div>
                 </div>
               </>
             ) : (

@@ -1,4 +1,3 @@
-import {current} from '../../session'
 import { useState, useEffect } from "react";
 import type { SimulatedTrade as Trade } from "../../types/trading";
 export const names = ["Demo istifadəçisi", "Xəzər", "Şimal", "Üfüq", "Səma"];
@@ -25,13 +24,13 @@ const defaults = {
   } as Record<string, boolean>,
 };
 type Settings = typeof defaults;
-const key=()=>"qt.profile."+current.user.id;
+const key = "qt.profile.v1";
 function read(): Settings {
   try {
-    const d = JSON.parse(localStorage.getItem(key()) || "null");
+    const d = JSON.parse(localStorage.getItem(key) || "null");
     if (
       !d ||
-      typeof d.nick !== "string" ||
+      !names.includes(d.nick) ||
       !languages.includes(d.lang) ||
       ![0, 1, 2, 3].includes(d.avatar) ||
       !Number.isInteger(d.zone) ||
@@ -53,17 +52,17 @@ function read(): Settings {
   }
 }
 export function useProfile() {
-  const [data, set] = useState(()=>({...read(),nick:current.user.nick,avatar:current.user.avatar}));
+  const [data, set] = useState(read);
   useEffect(() => {
     try {
-      localStorage.setItem(key(), JSON.stringify(data));
+      localStorage.setItem(key, JSON.stringify(data));
     } catch {}
   }, [data]);
   return {
     ...data,
     patch: (change: Partial<Settings>) =>
       set((prev) => ({ ...prev, ...change })),
-    reset: () => set({...defaults,nick:current.user.nick,avatar:current.user.avatar}),
+    reset: () => set(defaults),
     offset: data.prefs["Avtomatik aşkarlama"]
       ? -new Date().getTimezoneOffset() / 60
       : data.zone,

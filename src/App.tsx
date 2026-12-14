@@ -1,25 +1,20 @@
-import { api, refresh, current, skew } from "./session";
-import pages from "./pages.json";
-const routes = Object.entries(pages);
+import pages from './pages.json'
+const routes = Object.entries(pages)
 function readPage() {
-  const entry = routes.find(
-    ([name]) => location.pathname === "/" + name + ".html",
-  );
-  const [section, page] = entry?.[1] ?? ["trading", -1];
-  const right = ["trades", "signals", "social", "express", "pending"].includes(
-    String(section),
-  );
+  const entry = routes.find(([name]) => location.pathname === '/' + name + '.html')
+  const [section, page] = entry?.[1] ?? ['trading', -1]
+  const right = ['trades','signals','social','express','pending'].includes(String(section))
   return {
-    right: right ? (section as RightDrawerSection) : null,
-    left: right ? ("trading" as const) : (section as LeftNavSection),
-    open: !right && section !== "trading",
-    finance: section === "finance" ? Number(page) : -1,
-    profile: section === "profile" ? Number(page) : -1,
-  };
+    right: right ? section as RightDrawerSection : null,
+    left: right ? 'trading' as const : section as LeftNavSection,
+    open: !right && section !== 'trading',
+    finance: section === 'finance' ? Number(page) : -1,
+    profile: section === 'profile' ? Number(page) : -1,
+  }
 }
-import "./components/account/account.css";
-import { ProfilePages } from "./components/account/ProfilePages";
-import { useProfile } from "./components/account/profileState";
+import './components/account/account.css'
+import {ProfilePages} from './components/account/ProfilePages'
+import {useProfile} from './components/account/profileState'
 import { Finance } from "./components/account/Finance";
 import { ProfilePanel } from "./components/account/ProfilePanel";
 import { TradeGroups } from "./utils/tradeGroups";
@@ -85,19 +80,12 @@ interface ClosingVisual extends ChartTradeOverlayItem {
 export default function App() {
   // Navigation & Drawer States
   const [profileOpen, showProfile] = useState(false);
-  const demo = useProfile();
-  const masked = demo.masked,
-    mask = (masked: boolean) => demo.patch({ masked });
-  const [initialPage] = useState(readPage);
-  const [profilePage, goProfile] = useState(initialPage.profile);
-  const [startSettings, setStartSettings] = useState(false);
-  function openPage(i: number) {
-    showProfile(false);
-    setRightDrawer(null);
-    setLeftSection("profile");
-    setLeftDrawerOpen(true);
-    goProfile(i);
-  }
+  const demo=useProfile()
+ const masked=demo.masked,mask=(masked:boolean)=>demo.patch({masked})
+ const [initialPage] = useState(readPage)
+ const [profilePage,goProfile]=useState(initialPage.profile)
+ const [startSettings,setStartSettings]=useState(false)
+ function openPage(i:number){showProfile(false);setRightDrawer(null);setLeftSection('profile');setLeftDrawerOpen(true);goProfile(i)}
   const [financePage, showFinance] = useState(initialPage.finance);
 
   function openFinance(page: number) {
@@ -107,53 +95,38 @@ export default function App() {
     setLeftDrawerOpen(true);
     showFinance(page);
   }
-  const [leftSection, setLeftSection] = useState<LeftNavSection>(
-    initialPage.left,
-  );
+  const [leftSection, setLeftSection] = useState<LeftNavSection>(initialPage.left);
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(initialPage.open);
-  const inProfile = leftDrawerOpen && leftSection === "profile";
+  const inProfile=leftDrawerOpen && leftSection==="profile";
   const inFinance = leftDrawerOpen && leftSection === "finance";
   const [leftCollapsed, setLeftCollapsed] = useState(true);
 
-  const [rightDrawer, setRightDrawer] = useState<RightDrawerSection | null>(
-    initialPage.right,
-  );
+  const [rightDrawer, setRightDrawer] = useState<RightDrawerSection | null>(initialPage.right);
 
   useEffect(() => {
     function restorePage() {
-      const next = readPage();
-      showProfile(false);
-      setLeftSection(next.left);
-      setLeftDrawerOpen(next.open);
-      setRightDrawer(next.right);
-      goProfile(next.profile);
-      showFinance(next.finance);
+      const next = readPage()
+      showProfile(false)
+      setLeftSection(next.left)
+      setLeftDrawerOpen(next.open)
+      setRightDrawer(next.right)
+      goProfile(next.profile)
+      showFinance(next.finance)
     }
-    window.addEventListener("popstate", restorePage);
-    return () => window.removeEventListener("popstate", restorePage);
-  }, []);
+    window.addEventListener('popstate', restorePage)
+    return () => window.removeEventListener('popstate', restorePage)
+  }, [])
 
   useEffect(() => {
-    const section = rightDrawer ?? (leftDrawerOpen ? leftSection : "trading");
-    const tab =
-      section === "profile"
-        ? profilePage
-        : section === "finance"
-          ? financePage
-          : -1;
-    const match = routes.find(
-      ([, [key, index]]) => key === section && index === tab,
-    );
-    const path = match ? "/" + match[0] + ".html" : "/";
-    if (
-      location.pathname !== path &&
-      !(path === "/" && location.pathname === "/index.html")
-    ) {
-      history.pushState(null, "", path);
+    const section = rightDrawer ?? (leftDrawerOpen ? leftSection : 'trading')
+    const tab = section === 'profile' ? profilePage : section === 'finance' ? financePage : -1
+    const match = routes.find(([, [key, index]]) => key === section && index === tab)
+    const path = match ? '/' + match[0] + '.html' : '/'
+    if (location.pathname !== path && !(path === '/' && location.pathname === '/index.html')) {
+      history.pushState(null, '', path)
     }
-    document.title =
-      String(match?.[1][2] ?? "Ticarət terminalı") + " · Pocket Option";
-  }, [rightDrawer, leftDrawerOpen, leftSection, profilePage, financePage]);
+    document.title = String(match?.[1][2] ?? 'Ticarət terminalı') + ' · Pocket Option'
+  }, [rightDrawer, leftDrawerOpen, leftSection, profilePage, financePage])
 
   const [rightCollapsed, setRightCollapsed] = useState(true);
 
@@ -169,8 +142,12 @@ export default function App() {
   const [currency, setCurrency] = useState<"USD" | "AZN">(
     BRANDING_CONFIG.defaultCurrency,
   );
-  const [balance, setBalance] = useState<number>(current.balance);
-  const [displayBalance, setDisplayBalance] = useState<number>(current.balance);
+  const [balance, setBalance] = useState<number>(
+    BRANDING_CONFIG.defaultBalance,
+  );
+  const [displayBalance, setDisplayBalance] = useState<number>(
+    BRANDING_CONFIG.defaultBalance,
+  );
   const [balanceTint, setBalanceTint] = useState<"up" | "down" | "none">(
     "none",
   );
@@ -180,21 +157,22 @@ export default function App() {
     start: number;
     active: boolean;
   }>({
-    from: current.balance,
-    to: current.balance,
+    from: BRANDING_CONFIG.defaultBalance,
+    to: BRANDING_CONFIG.defaultBalance,
     start: 0,
     active: false,
   });
 
   // Sound & Hotkeys
-  const soundMuted = demo.muted,
-    setSoundMuted = (muted: boolean) => demo.patch({ muted });
-  useEffect(() => audioEngine.setMuted(soundMuted), [soundMuted]);
+  const soundMuted=demo.muted,setSoundMuted=(muted:boolean)=>demo.patch({muted})
+ useEffect(()=>audioEngine.setMuted(soundMuted),[soundMuted])
   const [soundVolume, setSoundVolume] = useState(0.35);
   const [hotkeysEnabled, setHotkeysEnabled] = useState(false);
 
   // Notifications
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>(
+    INITIAL_NOTIFICATIONS,
+  );
 
   // Asset & Chart Configuration
   const [selectedAsset, setSelectedAsset] = useState<SampleAsset>(
@@ -296,7 +274,7 @@ export default function App() {
       if (document.hidden && !activeRef.current.length && !orders.length)
         return;
       const t = performance.now();
-      setNowMs(t + skew);
+      setNowMs(t);
       // 1. Balance animation
       if (balanceAnimRef.current.active) {
         const p = Math.min(1, (t - balanceAnimRef.current.start) / 480);
@@ -312,6 +290,118 @@ export default function App() {
         }
       }
 
+      // 2. Check expired active trades
+      {
+        const prev = activeRef.current;
+        const stillOpen: SimulatedTrade[] = [];
+        const newlyClosed: SimulatedTrade[] = [];
+        for (const tr of prev) {
+          if (t >= tr.deadlineAt) {
+            newlyClosed.push(tr);
+          } else {
+            stillOpen.push(tr);
+          }
+        }
+
+        if (newlyClosed.length > 0) {
+          const completed: SimulatedTrade[] = [];
+          const settledList: SimulatedTrade[] = [];
+          let totalCredited = 0;
+          let lastToast: TradeToastMessage | null = null;
+          let lastOutcome: "win" | "loss" | "neutral" = "neutral";
+
+          for (const tr of newlyClosed) {
+            const closePrice = quote(
+              SAMPLE_ASSETS.find((a) => a.id === tr.assetId)!,
+              tr.deadlineAt,
+            );
+            const outcome = resolveTradeOutcome(
+              tr.direction,
+              tr.entryPrice,
+              closePrice,
+            );
+            const settlement = computeSettlement(
+              tr.amount,
+              tr.payoutPercent,
+              outcome,
+            );
+            totalCredited += settlement.balanceDelta;
+
+            const finished: SimulatedTrade = {
+              ...tr,
+              status: "closed",
+              closePrice,
+              outcome,
+              payoutAmount: settlement.payoutAmount,
+              profitAmount: settlement.profitAmount,
+              dateGroup: new Date(
+                performance.timeOrigin + tr.deadlineAt,
+              ).toLocaleDateString("az-AZ", { timeZone: "Asia/Baku" }),
+            };
+            settledList.push(finished);
+            const result = groups.finish(finished);
+            if (!result) continue;
+            completed.push(result);
+            lastOutcome = result.outcome!;
+
+            lastToast = {
+              id: `toast-close-${tr.id}`,
+              variant: lastOutcome,
+              assetSymbol: tr.assetSymbol,
+              direction: tr.direction,
+              amount: result.amount,
+              count: result.count,
+              payoutAmount: result.payoutAmount,
+              profitAmount: result.profitAmount,
+              timestamp: t,
+            };
+          }
+
+          setClosedTrades((old) => [...settledList, ...old].slice(0, 500));
+          setClosingBadges((old) => [
+            ...old,
+            ...completed.map((s) => ({
+              count: s.count,
+              id: s.id,
+              assetId: s.assetId,
+              openedAt: s.openedAt,
+              direction: s.direction,
+              amount: s.amount,
+              entryPrice: s.entryPrice,
+              remainingMs: 0,
+              status: "closed" as const,
+              outcome: s.outcome,
+              payoutAmount: s.payoutAmount,
+              closingVisualUntil: t + 2600,
+            })),
+          ]);
+
+          if (totalCredited > 0) {
+            animateBalanceTo(
+              Math.round((funds.current + totalCredited) * 100) / 100,
+              "up",
+            );
+          }
+
+          if (lastToast) {
+            setToast(lastToast);
+
+            setMachineState(
+              lastOutcome === "win"
+                ? "closedWin"
+                : lastOutcome === "loss"
+                  ? "closedLoss"
+                  : "closedNeutral",
+            );
+            audioEngine.play(lastOutcome === "loss" ? "loss" : "win");
+          }
+        }
+
+        if (newlyClosed.length) {
+          activeRef.current = stillOpen;
+          setActiveTrades(groups.active());
+        }
+      }
       // 3. Prune expired closing badges
       setClosingBadges((prev) =>
         prev.some((b) => t >= b.closingVisualUntil)
@@ -330,132 +420,92 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    function choose(e: any) {
-      const c = [
-        "",
-        "stocks",
-        "currencies",
-        "crypto",
-        "commodities",
-        "indices",
-      ][e.detail];
-      if (c) setSelectedAsset(SAMPLE_ASSETS.find((a) => a.category === c)!);
-    }
-    window.addEventListener("qt-category", choose);
-    return () => window.removeEventListener("qt-category", choose);
-  }, []);
-  const [offline, warning] = useState(false);
-  useEffect(() => {
-    let live = true,
-      timer: number;
-    function sync() {
-      warning(false);
-      setOrders(
-        current.orders.map((o: any) => ({
-          ...o,
-          asset: SAMPLE_ASSETS.find((a) => a.id === o.asset),
-          amount: o.amount / 100,
-          due: o.due ? +o.due - performance.timeOrigin : 0,
-        })),
-      );
-      const bal = current.balance;
-      if (bal !== funds.current)
-        animateBalanceTo(bal, bal > funds.current ? "up" : "down");
-      const all: SimulatedTrade[] = current.trades.map((x: any) => ({
-        ...x,
-        openedAt: x.openedAt - performance.timeOrigin,
-        deadlineAt: x.deadlineAt - performance.timeOrigin,
-      }));
-      const open = all
-        .filter((x) => x.status === "active")
-        .sort((x, y) => x.openedAt - y.openedAt);
-      const closed = all
-        .filter((x) => x.status === "closed")
-        .sort((x, y) => y.deadlineAt - x.deadlineAt);
-      const previous = activeRef.current;
-      for (const tr of closed.filter((x) =>
-        previous.some((y) => x.id === y.id),
-      )) {
-        const t = performance.now();
-        setClosingBadges((old) => [
-          ...old,
-          {
-            ...tr,
-            status: "closed",
-            remainingMs: 0,
-            closingVisualUntil: t + 2600,
-          },
-        ]);
-        setToast({ ...tr, variant: tr.outcome!, timestamp: t });
-        audioEngine.play(tr.outcome === "loss" ? "loss" : "win");
-        setMachineState(
-          tr.outcome === "loss"
-            ? "closedLoss"
-            : tr.outcome === "win"
-              ? "closedWin"
-              : "closedNeutral",
-        );
-      }
-      groups.clear();
-      open.forEach((x) => groups.add(x));
-      activeRef.current = open;
-      setActiveTrades(groups.active());
-      setClosedTrades(closed);
-      setNotifications((old) =>
-        current.notifications.map((n: any) => ({
-          id: n.id,
-          title: "Bildiriş",
-          description: n.body,
-          type: "info",
-          time: new Date(n.created).toLocaleString("az-AZ"),
-          read: old.some((x) => x.id === n.id && x.read),
-        })),
-      );
-    }
-    sync();
-    window.addEventListener("qt-state", sync);
-    async function poll() {
-      try {
-        await refresh();
-      } catch {
-        warning(true);
-      }
-      if (live)
-        timer = window.setTimeout(poll, activeRef.current.length ? 650 : 3000);
-    }
-    timer = window.setTimeout(poll, 1000);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-      window.removeEventListener("qt-state", sync);
-    };
-  }, []);
+  // Execute Simulated Trade
   const handleExecuteTrade = useCallback(
-    async (
+    (
       direction: TradeDirection,
       asset = selectedAsset,
       value = amount,
       term = durationSec,
     ) => {
-      try {
-        const x = await api("trade", {
-          id: asset.id,
-          direction,
-          amount: value,
-          term,
-        });
-        setToast({ ...x, variant: "opening", timestamp: performance.now() });
-        audioEngine.play("opened");
-        setMachineState("active");
-        await refresh();
-      } catch (e) {
+      const stake = clampTradeAmount(value, funds.current);
+      if (
+        value > 50000 ||
+        value > funds.current ||
+        value < 1 ||
+        !Number.isFinite(value) ||
+        !Number.isInteger(term) ||
+        term < 3 ||
+        term > 14400
+      ) {
         audioEngine.play("alert");
-        alert((e as Error).message);
+        return;
       }
+      if (balance < 1 || stake > balance) {
+        audioEngine.play("alert");
+        return;
+      }
+
+      const t = performance.now();
+      const d = new Date(Date.now() + 14400000);
+      const clockLabel = `${String(d.getUTCHours()).padStart(2, "0")}:${String(
+        d.getMinutes(),
+      ).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+
+      const newTrade: SimulatedTrade = {
+        id: crypto.randomUUID(),
+        assetId: asset.id,
+        assetSymbol: asset.symbol,
+        direction,
+        amount: stake,
+        payoutPercent: asset.payoutPercent,
+        entryPrice: quote(asset, t),
+        openedAt: t,
+        openedClockLabel: clockLabel,
+        durationSec: term,
+        deadlineAt: t + term * 1000,
+
+        status: "active",
+      };
+
+      setNowMs(t);
+      const group = groups.add(newTrade);
+      activeRef.current.push(newTrade);
+      setActiveTrades(groups.active());
+      animateBalanceTo(Math.round((funds.current - stake) * 100) / 100, "down");
+
+      setMachineState((prev) => transitionTradingState(prev, "OPEN_TRADE"));
+      setMachineState("active");
+
+      setToast({
+        id: `toast-open-${group.id}`,
+        variant: "opening",
+        assetSymbol: asset.symbol,
+        direction,
+        amount: group.amount,
+        count: group.count,
+        timestamp: t,
+      });
+
+      if (group.count === 1) audioEngine.play("opened");
     },
-    [selectedAsset, amount, durationSec],
+    [amount, balance, selectedAsset, durationSec, animateBalanceTo],
   );
+
+  useEffect(() => {
+    const ready = orders.find((o) =>
+      o.due ? nowMs >= o.due : (quote(o.asset, nowMs) - o.target) * o.sign >= 0,
+    );
+    if (ready) {
+      setOrders((prev) => prev.filter((o) => o !== ready));
+      handleExecuteTrade(
+        ready.direction,
+        ready.asset,
+        ready.amount,
+        ready.term,
+      );
+    }
+  }, [nowMs, orders]);
   // Keyboard shortcuts (disabled by default, ignore while editing inputs)
   useEffect(() => {
     if (!hotkeysEnabled || profileOpen || inProfile || inFinance) return;
@@ -488,14 +538,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    hotkeysEnabled,
-    handleExecuteTrade,
-    balance,
-    profileOpen,
-    inProfile,
-    inFinance,
-  ]);
+  }, [hotkeysEnabled, handleExecuteTrade, balance, profileOpen, inProfile, inFinance]);
 
   // Sentiment sample percentage derived cleanly from hover / asset
   const sentimentBuyPercent = useMemo(() => {
@@ -537,14 +580,8 @@ export default function App() {
   const handleSelectLeft = (section: LeftNavSection) => {
     audioEngine.play("click");
     setRightDrawer(null);
-    if (section === "profile") {
-      goProfile(-1);
-      if (inProfile && profilePage >= 0) return;
-    }
-    if (section === "finance" && inFinance && financePage >= 0) {
-      showFinance(-1);
-      return;
-    }
+    if(section==="profile"){goProfile(-1);if(inProfile&&profilePage>=0)return}
+    if (section === "finance" && inFinance && financePage >= 0) { showFinance(-1); return; }
     if (section === "finance") showFinance(-1);
     if (section === "trading" && window.innerWidth < 1024) {
       setLeftSection("trading");
@@ -600,13 +637,7 @@ export default function App() {
       className="min-h-screen lg:h-screen w-full flex flex-col bg-[#191D2E] text-white overflow-x-hidden lg:overflow-hidden"
     >
       {/* Top 60px Header */}
-      {offline && (
-        <div role="alert" className="fixed top-0 left-1/2 z-[9999] bg-red-700">
-          Bağlantı kəsildi · Yenidən qoşulur
-        </div>
-      )}
-      <Header
-        profileOpen={profileOpen}
+      <Header profileOpen={profileOpen}
         currentAsset={selectedAsset}
         isFavorite={favorites.has(selectedAsset.id)}
         onToggleFavorite={() => handleToggleFavorite(selectedAsset.id)}
@@ -615,7 +646,17 @@ export default function App() {
         balanceTint={balanceTint}
         currency={currency}
         onChangeCurrency={setCurrency}
-        onResetBalance={() => openFinance(1)}
+        onResetBalance={() => {
+          audioEngine.play("click");
+          activeRef.current = [];
+          groups.clear();
+          setActiveTrades([]);
+          setOrders([]);
+          setClosingBadges([]);
+          setClosedTrades([]);
+          setToast(null);
+          animateBalanceTo(BRANDING_CONFIG.defaultBalance, "up");
+        }}
         soundMuted={soundMuted}
         soundVolume={soundVolume}
         onToggleSound={() => {
@@ -633,17 +674,11 @@ export default function App() {
           setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
         }
         masked={masked}
-        onOpenProfile={() => {
-          setStartSettings(false);
-          showProfile(true);
-        }}
+        onOpenProfile={() => {setStartSettings(false);showProfile(true)}}
         onOpenFinancePreview={(tab = 0) => openFinance(tab)}
       />
 
-      <ProfilePanel
-        d={demo}
-        openPage={openPage}
-        startSettings={startSettings}
+      <ProfilePanel d={demo} openPage={openPage} startSettings={startSettings}
         open={profileOpen}
         close={() => showProfile(false)}
         finance={openFinance}
@@ -686,25 +721,7 @@ export default function App() {
             setLeftSection("trading");
           }}
         />
-        {inProfile && (
-          <ProfilePages
-            d={demo}
-            rows={closedTrades}
-            currency={currency}
-            compact={leftCollapsed}
-            page={profilePage}
-            go={goProfile}
-            covered={profileOpen}
-            close={() => {
-              setLeftDrawerOpen(false);
-              setLeftSection("trading");
-            }}
-            settings={() => {
-              setStartSettings(true);
-              showProfile(true);
-            }}
-          />
-        )}
+        {inProfile&&<ProfilePages d={demo} rows={closedTrades} currency={currency} compact={leftCollapsed} page={profilePage} go={goProfile} covered={profileOpen} close={()=>{setLeftDrawerOpen(false);setLeftSection('trading')}} settings={()=>{setStartSettings(true);showProfile(true)}}/>}
         <LeftSectionDrawer
           section={leftSection}
           open={leftDrawerOpen && !inFinance && !inProfile}
@@ -715,7 +732,16 @@ export default function App() {
           balance={balance}
           currency={currency}
           closedTrades={closedTrades}
-          onResetBalance={() => openFinance(1)}
+          onResetBalance={() => {
+            activeRef.current = [];
+            groups.clear();
+            setActiveTrades([]);
+            setOrders([]);
+            setClosingBadges([]);
+            setClosedTrades([]);
+            setToast(null);
+            animateBalanceTo(BRANDING_CONFIG.defaultBalance, "up");
+          }}
         />
 
         {/* Central Chart Container */}
@@ -963,3 +989,5 @@ export default function App() {
     </div>
   );
 }
+
+

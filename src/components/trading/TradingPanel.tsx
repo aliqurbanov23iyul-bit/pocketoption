@@ -389,7 +389,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
                     }
                     className="h-7 rounded bg-[#1E2335] hover:bg-[#3099F5]/25 text-[11px] font-semibold text-[#8EA5C0] hover:text-white tabular-nums"
                   >
-                    ₼{preset}
+                    ${preset}
                   </button>
                 ))}
               </div>

@@ -1,6 +1,7 @@
 @echo off
 cd /d "%~dp0"
-if not exist node_modules\.bin\tsx.cmd call npm ci
-if errorlevel 1 exit /b 1
-call npm run sandbox
-pause
+where node >nul 2>&1 || goto offline
+node local-server.mjs --open
+if not errorlevel 1 exit /b 0
+:offline
+start "" "%~dp0AC.html"

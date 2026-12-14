@@ -1,4 +1,3 @@
-import {act,current} from '../../session'
 import React, { useState } from "react";
 import { SAMPLE_CHAT_MESSAGES } from "../../data/mockPanelsData";
 import type { LeftNavSection, SimulatedTrade } from "../../types/trading";
@@ -24,14 +23,14 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
   closedTrades,
   onResetBalance,
 }) => {
-  const chatMessages=current.messages.slice().reverse().map((m:any)=>({id:m.id,author:'Siz',text:m.body,time:new Date(m.created).toLocaleString('az-AZ')}))
+  const [chatMessages, setChatMessages] = useState(SAMPLE_CHAT_MESSAGES);
   const [chatInput, setChatInput] = useState("");
   const [selectedSubItem, setSelectedSubItem] = useState<string>("default");
 
   if (!open) return null;
 
   if(section==="trading")return <aside className="trade-choice" aria-label="Ticarət">
-  {["Sürətli ticarət","Səhmlər","Valyutalar","Kriptovalyutalar","Əmtəələr","İndekslər"].map((type,i)=><button key={type} onClick={()=>{window.dispatchEvent(new CustomEvent("qt-category",{detail:i}));onClose()}}><span style={{backgroundPosition:`-119px -${21+i*66}px`}}/>{type}</button>)}
+  {["Sürətli ticarət","Shares Trading","Forex MT4","Forex MT5"].flatMap((type,i)=>["Real hesab","Demo Hesab"].map((label,j)=><button key={type+label} disabled={i+j!==0} onClick={onClose}><span style={{backgroundPosition:`-119px -${21+(i*2+j)*66}px`}}/>{type} {label}</button>))}
   <small>Simulyasiya · Real hesab bağlantısı yoxdur</small></aside>
   const titles: Record<LeftNavSection, string> = {
     trading: "Ticarət",
@@ -47,7 +46,15 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
     e.preventDefault();
     const text = chatInput.trim();
     if (!text) return;
-    act('message',{body:text})
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `local-${Date.now()}`,
+        author: "Siz (Simulyasiya)",
+        time: "İndi",
+        text,
+      },
+    ]);
     setChatInput("");
   };
 
@@ -94,7 +101,7 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
                 onClick={onResetBalance}
                 className="px-2.5 py-1.5 rounded bg-[#2A3144] hover:bg-[#3099F5]/20 border border-[#3099F5]/40 text-white text-[11px] font-semibold transition-colors"
               >
-                Mənim kassam
+                Balansı sıfırla
               </button>
             </div>
 
@@ -274,7 +281,8 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
         {section === "chat" && (
           <div className="flex flex-col h-full gap-2.5">
             <div className="text-[11px] text-[#8EA5C0] bg-[#23283B] p-2 rounded border border-[#8EA5C0]/10">
-              Şəxsi ticarət qeydləri · Yalnız siz görürsünüz.
+              Yerli söhbət simulyasiyası — mesajlar yalnız brauzerinizdə
+              görünür.
             </div>
             <div className="flex-1 space-y-2">
               {chatMessages.map((msg) => (
@@ -302,7 +310,7 @@ export const LeftSectionDrawer: React.FC<LeftSectionDrawerProps> = ({
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Qeyd yazın..."
+                placeholder="Nümunə mesaj yazın..."
                 className="flex-1 h-9 bg-[#1E2335] border border-[#8EA5C0]/20 rounded px-2.5 text-xs text-white placeholder-[#8EA5C0]/60 focus:outline-none focus:border-[#3099F5]"
               />
               <button
