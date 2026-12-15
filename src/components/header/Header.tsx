@@ -178,7 +178,7 @@ export const Header: React.FC<HeaderProps> = ({
                     })}
               </div>
             </div>
-            {selected==="virtual"&&<small className="qt-test-label">TEST</small>}<i className="qt-caret" aria-hidden="true" />
+            <i className="qt-caret" aria-hidden="true" />
           </button>
 
           <AnimatePresence>
@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
               <section>
                 <div className="qt-row">
                   {selected==='demo'?<GraduationCap/>:<Coins/>}
-                  <div>{name(selected)} <em className="qt-mode">Simulyasiya</em><small>{money(selected)}</small></div>
+                  <div>{name(selected)}<small>{money(selected)}</small></div>
                   <button className="qt-unit" aria-label="Valyutanı dəyiş" onClick={switchCurrency}>{currency}</button>
                 </div>
                 <div className="qt-actions">
@@ -206,7 +206,7 @@ export const Header: React.FC<HeaderProps> = ({
               </section>
               <button type="button" data-wallet-choice={other} className="qt-row qt-switch" onClick={()=>chooseWallet(other)}>
                 {other==='demo'?<GraduationCap/>:<Coins/>}
-                <div>{name(other)}{other==='virtual'&&<em className="qt-mode"> · Test</em>}<small>{money(other)}</small></div>
+                <div>{name(other)}<small>{money(other)}</small></div>
               </button>
               <details>
                 <summary className="qt-row"><Network/>Forex<ChevronDown className="qt-down"/></summary>
