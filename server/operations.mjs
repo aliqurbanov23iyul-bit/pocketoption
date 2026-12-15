@@ -41,7 +41,7 @@ async function change(q, actor, id, delta, reason, demo = false) {
     accountId: id,
     amount: delta,
     description: (demo ? "Demo" : "Virtual") + " · " + reason,
-    currency: "AZN",
+    currency: demo ? "USD" : "AZN",
     type: "Balans Düzəlişi",
     timestamp: stamp(),
     status: "Tamamlandı",
@@ -53,7 +53,7 @@ async function change(q, actor, id, delta, reason, demo = false) {
     "Balans",
     id,
     reason,
-    delta + " AZN → " + Number(w.amount) / 100,
+    delta + (demo ? " USD → " : " AZN → ") + Number(w.amount) / 100,
   );
 }
 async function settle(q) {
@@ -211,7 +211,7 @@ async function terminal(q,u,op,p,wallet){
       deposit,wallet,
       method,
       amount: n,
-      currency: "AZN",
+      currency: demo ? "USD" : "AZN",
       createdAt: stamp(),
       time: Date.now(),
       status: pending,
@@ -228,10 +228,10 @@ async function terminal(q,u,op,p,wallet){
       q,
       category,
       "Yeni test sorğusu",
-      category + " · " + u.id + " · " + n + " AZN",
+      category + " · " + u.id + " · " + n + " " + d.currency,
       id,
     );
-    await audit(q, u, category, id, pending, u.id + " · " + n + " AZN");
+    await audit(q, u, category, id, pending, u.id + " · " + n + " " + d.currency);
   } else if (op === "trade") {
     const { asset, side, amount, duration } = p;
     const [x] = await q(
@@ -308,7 +308,7 @@ async function manage(q, u, op, args) {
     d.status = action === "approve" ? "Təsdiqləndi" : "Rədd edildi";
     d.adminNote = String(b || "");
     d.processedAt = stamp();
-    details = d.status + " · " + d.amount + " AZN · " + d.adminNote;
+    details = d.status + " · " + d.amount + " " + d.currency + " · " + d.adminNote;
     await put(q, kind, d);
   } else if (op === "balances.adjust") {
     check(

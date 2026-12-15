@@ -51,7 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   const selected=snapshot.wallet
   const other:WalletKey=selected==='demo'?'virtual':'demo'
   const name=(w:WalletKey)=>w==='demo'?'QT Demo':'QT Real'
-  const money=(w:WalletKey)=>masked?'••••':(currency==='AZN'?'₼':'$')+snapshot.balances[w].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+  const money=(w:WalletKey)=>masked?'••••':( (w===selected?currency:w==='demo'?'USD':'AZN')==='AZN'?'₼':'$')+snapshot.balances[w].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
   const switchCurrency=()=>onChangeCurrency(currency==='AZN'?'USD':'AZN')
   function showFinance(tab: number) {
     setAccountOpen(false);

@@ -141,7 +141,7 @@ export default function App() {
 
   // Account & Balance Simulation
   const [currency, setCurrency] = useState<"USD" | "AZN">(
-    BRANDING_CONFIG.defaultCurrency,
+    snapshot.wallet === "demo" ? "USD" : BRANDING_CONFIG.defaultCurrency,
   );
   const [balance, setBalance] = useState<number>(
     snapshot.balance,
