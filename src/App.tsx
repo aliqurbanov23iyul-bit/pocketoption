@@ -1,3 +1,4 @@
+import {marketOrigin} from './data/sampleMarketData'
 import pages from './pages.json'
 const routes = Object.entries(pages)
 function readPage() {
@@ -233,13 +234,14 @@ export default function App() {
   );
 
   // Live UTC+4 Clock
-  const clockSecond = Math.floor((performance.timeOrigin + nowMs) / 1000);
+  const clockSecond = Math.floor((marketOrigin() + nowMs) / 1000);
   const utcClock = useMemo(
     () =>
       new Date((clockSecond + 14400) * 1000).toISOString().slice(11, 19) +
       " UTC+4",
     [clockSecond],
   );
+  const scenario=snapshot.training?.scenarios.find(x=>x.asset===selectedAsset.id&&Number(x.ends)>=clockSecond*1000)
   const baseBars = useMemo(
     () => getSampleOHLCBars(selectedAsset, timeframe, nowMs),
     [selectedAsset, timeframe, nowMs],
@@ -333,7 +335,7 @@ export default function App() {
               payoutAmount: settlement.payoutAmount,
               profitAmount: settlement.profitAmount,
               dateGroup: new Date(
-                performance.timeOrigin + tr.deadlineAt,
+                marketOrigin() + tr.deadlineAt,
               ).toLocaleDateString("az-AZ", { timeZone: "Asia/Baku" }),
             };
             settledList.push(finished);
@@ -674,7 +676,7 @@ export default function App() {
       />
       {/* Mobile visible simulation label */}
       <div className="lg:hidden px-3 py-1 bg-[#1E2131] border-b border-[#8EA5C0]/12 flex items-center justify-between text-[11px] text-[#8EA5C0]">
-        <span>{BRANDING_CONFIG.simulationNotice}</span>
+        <span>{BRANDING_CONFIG.simulationNotice}{scenario?" · Test #"+scenario.id+" "+scenario.direction:""}</span>
         <span className="tabular-nums">{utcClock}</span>
       </div>
 
@@ -736,7 +738,7 @@ export default function App() {
             toast={toast}
             durationSec={durationSec}
             currency={currency}
-            utcClock={utcClock}
+            utcClock={scenario?utcClock+" · Test #"+scenario.id+" "+scenario.direction:utcClock}
             nowMs={nowMs}
             onOpenAssetSelector={() => {
               audioEngine.play("click");

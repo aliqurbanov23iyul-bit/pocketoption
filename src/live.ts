@@ -1,6 +1,7 @@
+import {syncMarket,marketOrigin} from './data/sampleMarketData'
 import type { SampleAsset, SimulatedTrade } from "./types/trading";
 export type Snapshot = {
-  maxDeposit: number;
+  training:{durations:number[],scenarios:{id:string;asset:string;starts:string;ends:string;direction:string;duration:number}[]};maxDeposit: number;
   balance: number;
   assets: (SampleAsset & { active: boolean })[];
   trades: any[];
@@ -20,13 +21,13 @@ export function sync(op?: string, payload?: object) {
           body,
         }
       : { cache: "no-store" as const };
-    const res = await fetch("/api/terminal", options).catch(() =>
+    const before=performance.now(); const res = await fetch("/api/terminal", options).catch(() =>
       fetch("/api/terminal", options),
     );
     if (res.status === 401) location.reload();
     const data = await res.json();
     if (!res.ok) throw Error(data.error);
-    snapshot = data;
+    syncMarket(data.serverTime-performance.timeOrigin-(before+performance.now())/2);snapshot = data;
     window.dispatchEvent(new Event("qt-sync"));
     return snapshot;
   });
@@ -46,10 +47,10 @@ export function tradeRow(t: any): SimulatedTrade {
     amount: t.amount,
     payoutPercent: t.payoutPercent,
     entryPrice: t.entryPrice,
-    openedAt: t.time - performance.timeOrigin,
+    openedAt: t.time - marketOrigin(),
     openedClockLabel: t.openedAt.slice(-8),
     durationSec: (t.deadline - t.time) / 1000,
-    deadlineAt: t.deadline - performance.timeOrigin,
+    deadlineAt: t.deadline - marketOrigin(),
     status: closed ? "closed" : "active",
     ...(closed
       ? {

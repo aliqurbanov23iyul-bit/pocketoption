@@ -1,0 +1,16 @@
+CREATE SCHEMA IF NOT EXISTS qt_bot;
+CREATE VIEW qt_bot.assets AS SELECT id,seq,data FROM qt_events WHERE kind='otcAssets' AND data->>'active'='true';
+CREATE VIEW qt_bot.notifications AS SELECT id,data FROM qt_events WHERE kind='notifications';
+CREATE VIEW qt_bot.audit_logs AS SELECT id,data FROM qt_events WHERE kind='auditLogs';
+CREATE TABLE qt_bot.telegram_users(chat bigint PRIMARY KEY, username text NOT NULL, joined timestamptz DEFAULT now(), seen timestamptz DEFAULT now(), results boolean NOT NULL DEFAULT true);
+CREATE TABLE qt_bot.telegram_sessions(chat bigint PRIMARY KEY REFERENCES qt_bot.telegram_users, state jsonb NOT NULL DEFAULT '{}');
+CREATE TABLE qt_bot.telegram_settings(id int PRIMARY KEY, settings jsonb NOT NULL);
+INSERT INTO qt_bot.telegram_settings VALUES(1,'{"durations":[5,15,30,60,120,180,300,600],"directions":["AL","SAT"],"welcome":"👋 Xoş gəlmisiniz!\n\n📊 OTC aktivləri üzrə test siqnalları əldə edə bilərsiniz.\n\n🟢 Sistem aktivdir.","info":"Bu simulyatorda istiqamət əvvəlcədən sintetik qiymətlərdən hesablanır. Real bazar təhlili aparılmır və qazanc zəmanəti yoxdur. Vaxt Bakı vaxtıdır.","ready":"✅ Test siqnalı hazırdır!"}');
+CREATE TABLE qt_bot.test_scenarios(id bigserial PRIMARY KEY, asset text NOT NULL, instrument jsonb NOT NULL, duration int NOT NULL, direction text NOT NULL CHECK(direction IN ('AL','SAT')), starts bigint NOT NULL, ends bigint NOT NULL, opening double precision NOT NULL, expected double precision NOT NULL, version int NOT NULL DEFAULT 1, UNIQUE(asset,duration,starts,version));
+CREATE TABLE qt_bot.signals(id bigserial PRIMARY KEY, chat bigint NOT NULL REFERENCES qt_bot.telegram_users, scenario bigint NOT NULL REFERENCES qt_bot.test_scenarios, source bigint UNIQUE NOT NULL, created timestamptz DEFAULT now());
+CREATE INDEX qt_history ON qt_bot.signals(chat,id DESC);
+CREATE TABLE qt_bot.signal_results(signal bigint PRIMARY KEY REFERENCES qt_bot.signals, actual double precision, outcome text NOT NULL CHECK(outcome IN ('ok','miss','error')), recorded timestamptz DEFAULT now());
+CREATE TABLE qt_bot.bot_logs(id bigserial PRIMARY KEY, created timestamptz DEFAULT now(), event text NOT NULL, details text NOT NULL);
+CREATE TABLE qt_bot.jobs(id text PRIMARY KEY, chat bigint NOT NULL, payload jsonb NOT NULL, due bigint NOT NULL, state text DEFAULT 'pending', lease timestamptz, attempts int DEFAULT 0);
+CREATE INDEX qt_jobs_due ON qt_bot.jobs(state,due);
+CREATE INDEX qt_scenario_time ON qt_bot.test_scenarios(ends);

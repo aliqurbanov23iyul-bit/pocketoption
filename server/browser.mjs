@@ -72,6 +72,31 @@ try {
   await hit("Yadda saxla");
   await dialog.waitFor({ state: "hidden" });
   await nav(8);
+
+  await hit("Müddətlər, istiqamətlər və bot mətnləri");
+  const panel = p
+    .locator("details")
+    .filter({ hasText: "Ssenariləri yadda saxla" });
+  await panel.locator("textarea").first().fill("Sınaq salamlama");
+  await panel.getByRole("button", { name: "5 saniyə", exact: true }).click();
+  await panel.getByRole("button", { name: "SAT", exact: true }).click();
+  await hit("Ssenariləri yadda saxla");
+  await p.getByText("Ssenarilər yeniləndi").waitFor();
+  const saved = await p.evaluate(() =>
+    fetch("/api/admin")
+      .then((r) => r.json())
+      .then((r) => r.telegram.report.settings),
+  );
+  if (
+    saved.durations.includes(5) ||
+    saved.directions.includes("SAT") ||
+    saved.welcome !== "Sınaq salamlama"
+  )
+    throw Error("settings not saved");
+  await hit("İstifadəçilər");
+  await hit("Xəta qeydləri");
+  console.log("PASS Telegram session settings UI");
+
   await p.getByPlaceholder("Telegram ID").fill("1234567");
   await p.getByPlaceholder("@istifadeci").fill("@test");
   await hit("Əlavə et");

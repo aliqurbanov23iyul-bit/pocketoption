@@ -359,6 +359,13 @@ export default function App() {
 
           {activeSection === "telegram" && (
             <TelegramBotView
+              onHealth={async () => {
+                setStore(await adminApi.telegram.health());
+              }}
+              onOptions={async (options) => {
+                setStore(await adminApi.telegram.options(options));
+                showToast("success", "Ssenarilər yeniləndi");
+              }}
               telegram={store.telegram}
               otcAssets={store.otcAssets}
               onToggleConnection={async () => {
@@ -427,6 +434,8 @@ export default function App() {
 
           {activeSection === "signals" && (
             <SignalsView
+              key={store.telegram.report?.settings.durations.join()}
+              durations={store.telegram.report?.settings.durations || [60]}
               history={store.telegram.signalHistory}
               otcAssets={store.otcAssets}
               onSendTestSignal={async (params) => {

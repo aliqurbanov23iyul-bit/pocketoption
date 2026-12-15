@@ -1,9 +1,15 @@
-import React, { useMemo, useState } from 'react';
-import { Radio, Send } from 'lucide-react';
-import type { OtcAsset, SignalHistoryItem, TradeDirection } from '../../types/admin';
-import { StatusText } from '../ui/StatusText';
+import { durationLabel } from "../ScenarioPanel";
+import React, { useMemo, useState } from "react";
+import { Radio, Send } from "lucide-react";
+import type {
+  OtcAsset,
+  SignalHistoryItem,
+  TradeDirection,
+} from "../../types/admin";
+import { StatusText } from "../ui/StatusText";
 
 interface SignalsViewProps {
+  durations: number[];
   history: SignalHistoryItem[];
   otcAssets: OtcAsset[];
   onSendTestSignal: (params: {
@@ -16,20 +22,23 @@ interface SignalsViewProps {
 }
 
 export const SignalsView: React.FC<SignalsViewProps> = ({
+  durations,
   history,
   otcAssets,
   onSendTestSignal,
 }) => {
-  const [filter, setFilter] = useState<'Hamısı' | 'Uğurlu' | 'Uğursuz'>('Hamısı');
-  const [asset, setAsset] = useState(otcAssets[0]?.symbol || 'EUR/USD OTC');
-  const [direction, setDirection] = useState<TradeDirection>('Yuxarı');
-  const [duration, setDuration] = useState('3 dəq');
+  const [filter, setFilter] = useState<"Hamısı" | "Uğurlu" | "Uğursuz">(
+    "Hamısı",
+  );
+  const [asset, setAsset] = useState(otcAssets[0]?.symbol || "EUR/USD OTC");
+  const [direction, setDirection] = useState<TradeDirection>("Yuxarı");
+  const [duration, setDuration] = useState(durationLabel(durations[0]));
   const [simulateFailure, setSimulateFailure] = useState(false);
 
   const filtered = useMemo(
     () =>
-      history.filter((h) => filter === 'Hamısı' || h.deliveryStatus === filter),
-    [history, filter]
+      history.filter((h) => filter === "Hamısı" || h.deliveryStatus === filter),
+    [history, filter],
   );
 
   const handleDispatch = async (e: React.FormEvent) => {
@@ -38,7 +47,9 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
       asset,
       direction,
       duration,
-      note: simulateFailure ? 'Simulyasiya edilmiş xəta testi' : 'Test siqnalları panelindən göndərildi',
+      note: simulateFailure
+        ? "Simulyasiya edilmiş xəta testi"
+        : "Test siqnalları panelindən göndərildi",
       simulateFailure,
     });
   };
@@ -49,12 +60,19 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
       <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <Radio className="w-4 h-4 text-blue-400" />
-          <h2 className="text-base font-semibold text-white">Telegram test siqnalı · mesaj kanala göndərilir</h2>
+          <h2 className="text-base font-semibold text-white">
+            Telegram test siqnalı · mesaj kanala göndərilir
+          </h2>
         </div>
 
-        <form onSubmit={handleDispatch} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <form
+          onSubmit={handleDispatch}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+        >
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">OTC Aktiv</label>
+            <label className="block text-xs text-slate-400 mb-1.5">
+              OTC Aktiv
+            </label>
             <select
               value={asset}
               onChange={(e) => setAsset(e.target.value)}
@@ -69,7 +87,9 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">İstiqamət</label>
+            <label className="block text-xs text-slate-400 mb-1.5">
+              İstiqamət
+            </label>
             <select
               value={direction}
               onChange={(e) => setDirection(e.target.value as TradeDirection)}
@@ -81,15 +101,17 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Müddət</label>
+            <label className="block text-xs text-slate-400 mb-1.5">
+              Müddət
+            </label>
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               className="w-full px-3 py-2 rounded-lg bg-[#070B14] border border-slate-800 text-sm text-white"
             >
-              <option value="1 dəq">1 dəq</option>
-              <option value="3 dəq">3 dəq</option>
-              <option value="5 dəq">5 dəq</option>
+              {durations.map((x) => (
+                <option key={x}>{durationLabel(x)}</option>
+              ))}
             </select>
           </div>
 
@@ -116,15 +138,19 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
       {/* Signal Delivery Log */}
       <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-white">Göndərilmiş test siqnalları ({filtered.length})</h3>
+          <h3 className="text-sm font-semibold text-white">
+            Göndərilmiş test siqnalları ({filtered.length})
+          </h3>
           <div className="flex items-center gap-1 p-1 bg-[#070B14] border border-slate-800 rounded-lg self-start">
-            {(['Hamısı', 'Uğurlu', 'Uğursuz'] as const).map((f) => (
+            {(["Hamısı", "Uğurlu", "Uğursuz"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
                 className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer ${
-                  filter === f ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  filter === f
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 {f}
@@ -151,17 +177,25 @@ export const SignalsView: React.FC<SignalsViewProps> = ({
               {filtered.map((sig) => (
                 <tr key={sig.id} className="hover:bg-slate-800/30">
                   <td className="py-3 px-4 font-mono text-white">{sig.id}</td>
-                  <td className="py-3 px-4 font-medium text-white">{sig.asset}</td>
+                  <td className="py-3 px-4 font-medium text-white">
+                    {sig.asset}
+                  </td>
                   <td className="py-3 px-4">
                     <StatusText status={sig.direction} />
                   </td>
                   <td className="py-3 px-4 text-slate-300">{sig.duration}</td>
-                  <td className="py-3 px-4 font-mono text-slate-400">{sig.channel}</td>
-                  <td className="py-3 px-4 text-slate-300">{sig.note || '-'}</td>
+                  <td className="py-3 px-4 font-mono text-slate-400">
+                    {sig.channel}
+                  </td>
+                  <td className="py-3 px-4 text-slate-300">
+                    {sig.note || "-"}
+                  </td>
                   <td className="py-3 px-4">
                     <StatusText status={sig.deliveryStatus} />
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-slate-400">{sig.sentAt}</td>
+                  <td className="py-3 px-4 font-mono tabular-nums text-slate-400">
+                    {sig.sentAt}
+                  </td>
                 </tr>
               ))}
             </tbody>

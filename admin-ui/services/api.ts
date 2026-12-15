@@ -152,6 +152,8 @@ export const adminApi = {
   balances: methods("balances", ["adjust"]),
   otcAssets: methods("otcAssets", ["save", "toggleActive"]),
   telegram: methods("telegram", [
+    "health",
+    "options",
     "toggleConnection",
     "updateSettings",
     "addAuthorizedAccount",

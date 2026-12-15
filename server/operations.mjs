@@ -1,3 +1,4 @@
+import { report, saveOptions } from "./bot-admin.mjs";
 import {
   transaction,
   check,
@@ -10,7 +11,7 @@ import {
 } from "./db.mjs";
 import { session } from "./auth.mjs";
 import { methods } from "../src/components/account/catalog.ts";
-import { SAMPLE_ASSETS } from "../src/data/sampleAssets.ts";
+import { market, types } from "./instruments.mjs";
 import { at } from "../src/data/sampleMarketData.ts";
 import { bot } from "./telegram.mjs";
 const pending = "Gözləyir";
@@ -19,34 +20,6 @@ const valid = (n) =>
   n > 0 &&
   n <= 1000000 &&
   Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
-const types = {
-  Valyuta: "currencies",
-  Kripto: "crypto",
-  Əmtəə: "commodities",
-  İndeks: "indices",
-  Səhm: "stocks",
-};
-function market(x) {
-  const [baseCode, quoteCode = ""] = x.symbol.replace(/ OTC$/i, "").split("/");
-  const a = SAMPLE_ASSETS.find((a) => a.id === x.id) || {
-    basePrice: 1,
-    decimals: 5,
-    pipStep: 0.000032,
-    isFavorite: false,
-    scheduleHours: "24/7 · Sintetik",
-  };
-  return {
-    ...a,
-    id: x.id,
-    symbol: x.symbol,
-    displayName: x.name,
-    category: types[x.category],
-    baseCode,
-    quoteCode,
-    payoutPercent: x.payoutPercent,
-    active: x.active,
-  };
-}
 async function change(q, actor, id, delta, reason, demo = false) {
   const column = demo ? "demo" : "cents";
   const [w] = await q(
@@ -133,6 +106,13 @@ async function view(q, u) {
   if (!u.admin) {
     const [w] = await q("select cents from qt_wallets where id=$1", u.id);
     return {
+      serverTime: Date.now(),
+      training: (
+        await q(
+          "select settings->'durations' as durations,(select coalesce(json_agg(v),'[]') from (select id,asset,duration,direction,starts,ends from qt_bot.test_scenarios where ends>=$1 order by starts limit 100) v) as scenarios from qt_bot.telegram_settings where id=1",
+          Date.now(),
+        )
+      )[0],
       balance: Number(w.cents) / 100,
       maxDeposit: Number(
         (await q("select data from qt_events where kind='settings'"))[0].data
@@ -188,7 +168,10 @@ async function view(q, u) {
     ].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
   }));
   delete data.ledger;
-  data.telegram.subscribers = (await q("select count(*)::int as n from qt_tg_subscribers"))[0].n;
+  data.telegram.report = await report(q);
+  data.telegram.subscribers = (
+    await q("select count(*)::int as n from qt_tg_subscribers")
+  )[0].n;
   data.telegram.maskedToken = process.env.TELEGRAM_BOT_TOKEN ? "••••••••" : "—";
   return data;
 }
@@ -437,7 +420,18 @@ async function manage(q, u, op, args) {
     target = "QT";
   } else if (kind === "telegram") {
     const tg = await get(kind, "main");
-    await bot(tg, action, a, b, c);
+    if (action === "options") await saveOptions(q, a);
+    else await bot(tg, action, a, b, c);
+    if (
+      (action === "health" && !tg.health.ok) ||
+      (action === "sendTestSignal" &&
+        tg.signalHistory[0]?.deliveryStatus === "Uğursuz")
+    )
+      await q(
+        "insert into qt_bot.bot_logs(event,details) values($1,$2)",
+        action,
+        "Telegram API bağlantısını və parametrləri yoxlayın",
+      );
     await put(q, kind, tg);
     category = "Telegram";
     target = "QT";
@@ -514,4 +508,3 @@ export async function operate(r) {
     return view(q, u);
   });
 }
-

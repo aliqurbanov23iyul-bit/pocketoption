@@ -1,36 +1,70 @@
-import {createHmac,timingSafeEqual} from 'node:crypto'
-import {transaction} from '../server/db.mjs'
-export const secretFor=token=>createHmac('sha256',token).update('qt-telegram-webhook-v1').digest('hex')
-export async function reply(message,q){
- const id=String(message.chat.id)
- const cmd=(message.text||'').trim().split(/[@\s]/)[0].toLowerCase()
- if(cmd==='/stop'){
- await q('delete from qt_tg_subscribers where chat_id=$1',id)
- return 'Abunəlik dayandırıldı. Yenidən qoşulmaq üçün /subscribe yazın.'
- }
- const [cfg]=await q("select data from qt_events where kind='telegram'")
- if(!cfg?.data.connected)return 'Bot müvəqqəti dayandırılıb.'
- if(cmd==='/subscribe'){
- await q('insert into qt_tg_subscribers(chat_id) values($1) on conflict do nothing',id)
- return 'QT simulyatorunun test bildirişlərinə abunə oldunuz. Dayandırmaq üçün /stop yazın.'
- }
- if(cmd==='/test')return '✅ Bot işləyir. Bu, sınaq mesajıdır.'
- if(cmd==='/status')return (await q('select 1 from qt_tg_subscribers where chat_id=$1',id)).length?'Abunəlik aktivdir. /stop':'Abunə deyilsiniz. /subscribe'
- return ['Salam! QT simulyatoruna xoş gəldiniz.','Real pul istifadə edilmir.','/test — botu yoxla','/subscribe — test bildirişlərinə abunə ol','/status — abunəliyi yoxla','/stop — abunəlikdən çıx'].join('\n')
+import { timingSafeEqual } from "node:crypto";
+import { transaction } from "../server/db.mjs";
+import { route } from "../server/menu.mjs";
+import { telegram, publish, log } from "../server/bot-jobs.mjs";
+export async function webhook(
+  req,
+  res,
+  { send = telegram, enqueue = publish } = {},
+) {
+  res.setHeader("Cache-Control", "no-store");
+  const key = Buffer.from(req.headers["x-telegram-bot-api-secret-token"] || "");
+  const expected = Buffer.from(process.env.TELEGRAM_WEBHOOK_SECRET || "");
+  if (
+    req.method !== "POST" ||
+    !expected.length ||
+    key.length !== expected.length ||
+    !timingSafeEqual(key, expected)
+  )
+    return res.status(403).end();
+  const { update_id: id, message, callback_query: cb } = req.body || {};
+  const m = cb?.message || message,
+    from = cb?.from || m?.from;
+  if (
+    !Number.isSafeInteger(id) ||
+    m?.chat?.type !== "private" ||
+    !Number.isSafeInteger(m.chat.id) ||
+    from?.id !== m.chat.id ||
+    from.is_bot ||
+    !(cb?.data || message?.text)
+  )
+    return res.status(200).end();
+  const chat = m.chat.id;
+  if (cb)
+    await send("answerCallbackQuery", { callback_query_id: cb.id }).catch(
+      () => {},
+    );
+  try {
+    const { job, view } = await transaction((q) =>
+      route(q, {
+        id,
+        chat,
+        name: String(from.username || from.first_name || "").slice(0, 80),
+        message: m.message_id,
+        callback: cb?.data,
+        text: message?.text,
+      }),
+    );
+    if (job) await enqueue(job);
+    if (view) {
+      try {
+        await send(cb ? "editMessageText" : "sendMessage", {
+          chat_id: chat,
+          ...(cb ? { message_id: m.message_id } : {}),
+          ...view,
+        });
+      } catch (e) {
+        await log("Menyu", e.message);
+        if (cb && e.permanent)
+          await send("sendMessage", { chat_id: chat, ...view });
+      }
+    }
+    res.status(200).end();
+  } catch (e) {
+    await log("Webhook", "Yeniləmə " + id).catch(() => {});
+    res.status(503).end();
+  }
 }
-export default async function handler(req,res){
- res.setHeader('Cache-Control','no-store')
- const token=process.env.TELEGRAM_BOT_TOKEN
- const key=Buffer.from(req.headers['x-telegram-bot-api-secret-token']||'')
- if(req.method!=='POST'||!token||key.length!==64||!timingSafeEqual(key,Buffer.from(secretFor(token))))return res.status(403).end()
- const {update_id,message:m}=req.body||{}
- if(!Number.isSafeInteger(update_id)||m?.chat?.type!=='private'||!Number.isSafeInteger(m.chat.id)||m.from?.id!==m.chat.id||m.from?.is_bot||!m.text||m.date*1000<Date.now()-300000)return res.status(200).end()
- const text=await transaction(async q=>{
- const added=await q('insert into qt_tg_updates(id) values($1) on conflict do nothing returning id',update_id)
- if(!added.length)return null
- await q("delete from qt_tg_updates where received<now()-interval '1 day'")
- return reply(m,q)
- })
- if(!text)return res.status(200).end()
- return res.json({method:'sendMessage',chat_id:m.chat.id,text})
+export default async function handler(req, res) {
+  return webhook(req, res);
 }

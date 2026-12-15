@@ -1,1 +1,27 @@
-{"rewrites":[{"source":"/admin","destination":"/admin.html"},{"source":"/api/admin/auth","destination":"/api/admin-auth"}],"functions":{"api/*.js":{"includeFiles":"{server/migrations/*.sql,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}"}}}
+{
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/api/admin/auth",
+      "destination": "/api/admin-auth"
+    }
+  ],
+  "functions": {
+    "api/qt-jobs.js": {
+      "includeFiles": "{server/migrations/*.sql,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}",
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "qt-test-signals"
+        }
+      ]
+    },
+    "api/*.js": {
+      "includeFiles": "{server/migrations/*.sql,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}"
+    }
+  }
+}

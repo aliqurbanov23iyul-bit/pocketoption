@@ -19,6 +19,25 @@ async function telegram(method, body) {
 }
 export async function bot(t, action, a, b, c) {
   switch (action) {
+    case "health": {
+      try {
+        const me = await telegram("getMe", {});
+        const info = await telegram("getWebhookInfo", {});
+        t.botUsername = "@" + me.username;
+        t.health = {
+          checked: stamp(),
+          ok: true,
+          hook:
+            !!process.env.APP_URL &&
+            info.url === new URL("/api/telegram", process.env.APP_URL).href,
+          buttons: !!info.allowed_updates?.includes("callback_query"),
+          pending: info.pending_update_count,
+        };
+      } catch {
+        t.health = { checked: stamp(), ok: false };
+      }
+      break;
+    }
     case "toggleConnection":
       if (!t.connected)
         t.botUsername = "@" + (await telegram("getMe", {})).username;

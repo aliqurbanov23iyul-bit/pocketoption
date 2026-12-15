@@ -7,6 +7,7 @@ export const market = {
   consolidation: 0.65,
   seed: 731,
 };
+let offset=0; export const marketOrigin=()=>performance.timeOrigin+offset;export function syncMarket(ms:number){if(Number.isFinite(ms)&&Math.abs(ms-offset)>100)offset=ms}
 const origin = Math.floor(performance.timeOrigin / 86400000) * 86400;
 const cache = new Map<string, OHLCBar>();
 function noise(x: number, seed: number) {
@@ -53,14 +54,13 @@ function step(t: number) {
         ? 60
         : 900;
 }
-export function at(a: SampleAsset, t: number) {
-  const d = step(t),
-    k = Math.floor(t / d) * d,
+export function at(a: SampleAsset, t: number, d = step(t)) {
+  const k = Math.floor(t / d) * d,
     f = (t - k) / d;
   return +(sample(a, k) * (1 - f) + sample(a, k + d) * f).toFixed(a.decimals);
 }
 export const quote = (a: SampleAsset, ms: number) =>
-  at(a, (performance.timeOrigin + ms) / 1000);
+  at(a, (marketOrigin() + ms) / 1000);
 function bar(a: SampleAsset, start: number, end: number) {
   const key = a.id + "|" + start + "|" + end;
   const cached = cache.get(key);
@@ -98,7 +98,7 @@ export function getSampleOHLCBars(
   ms = performance.now(),
 ) {
   const d = seconds(tf),
-    end = (performance.timeOrigin + ms) / 1000,
+    end = (marketOrigin() + ms) / 1000,
     start = Math.floor(end / d) * d;
   const stamp = a.id + ":" + tf + ":" + start;
   if (historyKey !== stamp) {

@@ -1,3 +1,4 @@
+import {snapshot} from '../../live'
 import React, { useEffect, useRef, useState } from "react";
 import type { TradeDirection } from "../../types/trading";
 import {
@@ -228,7 +229,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
               </div>
 
               <div className="grid grid-cols-3 gap-1.5">
-                {DURATION_PRESETS.map((p) => (
+                {[...DURATION_PRESETS,...(snapshot?.training?.durations||[]).filter(n=>!DURATION_PRESETS.some(p=>p.sec===n)).map(sec=>({sec,label:sec<60?'S'+sec:'M'+sec/60}))].sort((a,b)=>a.sec-b.sec).map((p) => (
                   <button
                     key={p.label}
                     type="button"

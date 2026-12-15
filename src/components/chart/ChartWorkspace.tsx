@@ -1,3 +1,4 @@
+import {marketOrigin} from '../../data/sampleMarketData'
 import { ema, oscillator } from "../../utils/chartMath";
 import { seconds } from "../../data/sampleMarketData";
 import React, {
@@ -254,7 +255,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
   const scaleX = (priceAnchorX - bounds.padLeft) / (displayBars.length - 1);
   const atTime = (ms: number) =>
     bounds.padLeft +
-    (((performance.timeOrigin + ms) / 1000 - displayBars[0].time) / interval) *
+    (((marketOrigin() + ms) / 1000 - displayBars[0].time) / interval) *
       scaleX;
   const expiryX = Math.min(
     bounds.width - bounds.padRight,
@@ -964,7 +965,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
 
   // Expiration clock label
   const expiryClockLabel = useMemo(() => {
-    const now = new Date(performance.timeOrigin + nowMs);
+    const now = new Date(marketOrigin() + nowMs);
     const exp = new Date(
       now.getTime() +
         14400000 +
@@ -1154,7 +1155,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
               {chartType !== "line" &&
                 formatShortCountdown(
                   (interval -
-                    (((performance.timeOrigin + nowMs) / 1000) % interval)) *
+                    (((marketOrigin() + nowMs) / 1000) % interval)) *
                     1000,
                 )}
             </div>

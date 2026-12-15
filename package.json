@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/local.mjs",
+    "bot:connect": "node server/connect-bot.mjs",
+    "test:bot": "node server/bot-test.mjs",
     "test:panel": "node server/suite.mjs",
     "admin:create": "node server/create.mjs",
     "local": "npm run build && npm start",
@@ -21,6 +23,7 @@
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.1.0",
+    "@vercel/queue": "^0.12.0",
     "@vitejs/plugin-react": "^6.0.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",

@@ -1,20 +1,20 @@
 export type NavSectionId =
-  | 'dashboard'
-  | 'accounts'
-  | 'deposits'
-  | 'withdrawals'
-  | 'balances'
-  | 'trades'
-  | 'otc-assets'
-  | 'telegram'
-  | 'signals'
-  | 'promocodes'
-  | 'cashback'
-  | 'notifications'
-  | 'history'
-  | 'settings';
+  | "dashboard"
+  | "accounts"
+  | "deposits"
+  | "withdrawals"
+  | "balances"
+  | "trades"
+  | "otc-assets"
+  | "telegram"
+  | "signals"
+  | "promocodes"
+  | "cashback"
+  | "notifications"
+  | "history"
+  | "settings";
 
-export type AccountStatus = 'Aktiv' | 'Bloklanıb' | 'Məhdudlaşdırılıb';
+export type AccountStatus = "Aktiv" | "Bloklanıb" | "Məhdudlaşdırılıb";
 
 export interface ActiveSession {
   id: string;
@@ -27,12 +27,12 @@ export interface ActiveSession {
 
 export interface FinanceRecord {
   id: string;
-  type: 'Test Depozit' | 'Test Çıxarış' | 'Balans Düzəlişi' | 'Test Keşbek';
+  type: "Test Depozit" | "Test Çıxarış" | "Balans Düzəlişi" | "Test Keşbek";
   amount: number;
   currency: string;
   description: string;
   timestamp: string;
-  status: 'Tamamlandı' | 'Gözləyir' | 'Rədd edildi';
+  status: "Tamamlandı" | "Gözləyir" | "Rədd edildi";
 }
 
 export interface Account {
@@ -49,14 +49,15 @@ export interface Account {
   financeHistory: FinanceRecord[];
 }
 
-export type RequestStatus = 'Gözləyir' | 'Təsdiqləndi' | 'Rədd edildi' | 'Ləğv edildi';
+export type RequestStatus =
+  "Gözləyir" | "Təsdiqləndi" | "Rədd edildi" | "Ləğv edildi";
 
 export interface DepositRequest {
   id: string;
   accountId: string;
   email: string;
   amount: number;
-  currency: 'USD' | 'EUR' | 'AZN' | 'USDT';
+  currency: "USD" | "EUR" | "AZN" | "USDT";
   paymentMethod: string;
   createdAt: string;
   status: RequestStatus;
@@ -70,7 +71,7 @@ export interface WithdrawalRequest {
   accountId: string;
   email: string;
   amount: number;
-  currency: 'USD' | 'EUR' | 'AZN' | 'USDT';
+  currency: "USD" | "EUR" | "AZN" | "USDT";
   withdrawalMethod: string;
   destinationMasked: string;
   createdAt: string;
@@ -80,8 +81,8 @@ export interface WithdrawalRequest {
   isTestSimulation: true;
 }
 
-export type TradeDirection = 'Yuxarı' | 'Aşağı';
-export type TradeStatus = 'Açıq' | 'Qazanıldı' | 'İtirildi';
+export type TradeDirection = "Yuxarı" | "Aşağı";
+export type TradeStatus = "Açıq" | "Qazanıldı" | "İtirildi";
 
 export interface TradeOperation {
   id: string;
@@ -98,7 +99,7 @@ export interface TradeOperation {
   openedAt: string;
 }
 
-export type AssetCategory = 'Valyuta' | 'Kripto' | 'Əmtəə' | 'İndeks' | 'Səhm';
+export type AssetCategory = "Valyuta" | "Kripto" | "Əmtəə" | "İndeks" | "Səhm";
 
 export interface OtcAsset {
   id: string;
@@ -109,7 +110,7 @@ export interface OtcAsset {
   category: AssetCategory;
   payoutPercent: number;
   active: boolean;
-  volatilityLabel: 'Aşağı' | 'Orta' | 'Yüksək';
+  volatilityLabel: "Aşağı" | "Orta" | "Yüksək";
   updatedAt: string;
 }
 
@@ -120,7 +121,7 @@ export interface SignalHistoryItem {
   duration: string;
   channel: string;
   sentAt: string;
-  deliveryStatus: 'Uğurlu' | 'Uğursuz';
+  deliveryStatus: "Uğurlu" | "Uğursuz";
   latencyMs: number;
   note?: string;
 }
@@ -129,11 +130,20 @@ export interface AuthorizedTelegramAccount {
   id: string;
   telegramId: string;
   username: string;
-  role: 'Baş Admin' | 'Siqnal Operatoru';
+  role: "Baş Admin" | "Siqnal Operatoru";
   addedAt: string;
 }
 
-export interface TelegramBotState { subscribers?: number;
+export interface TelegramBotState {
+  health?: {
+    checked: string;
+    ok: boolean;
+    hook: boolean;
+    buttons: boolean;
+    pending: number;
+  };
+  report?: import("../components/ScenarioPanel").Report;
+  subscribers?: number;
   connected: boolean;
   botUsername: string;
   channelId: string;
@@ -164,15 +174,16 @@ export interface CashbackEntry {
   id: string;
   accountId: string;
   email: string;
-  tierName: 'Bürünc' | 'Gümüş' | 'Qızıl' | 'Platin';
+  tierName: "Bürünc" | "Gümüş" | "Qızıl" | "Platin";
   lossAmount: number;
   cashbackPercent: number;
   calculatedAmount: number;
   periodLabel: string;
-  status: 'Gözləyir' | 'Təsdiqləndi';
+  status: "Gözləyir" | "Təsdiqləndi";
 }
 
-export type NotificationCategory = 'Depozit' | 'Çıxarış' | 'Sistem' | 'Telegram';
+export type NotificationCategory =
+  "Depozit" | "Çıxarış" | "Sistem" | "Telegram";
 
 export interface AdminNotification {
   id: string;
@@ -188,7 +199,15 @@ export interface AuditLogItem {
   id: string;
   timestamp: string;
   adminUser: string;
-  category: 'Giriş' | 'Depozit' | 'Çıxarış' | 'Balans' | 'OTC' | 'Telegram' | 'Tənzimləmə' | 'Hesab';
+  category:
+    | "Giriş"
+    | "Depozit"
+    | "Çıxarış"
+    | "Balans"
+    | "OTC"
+    | "Telegram"
+    | "Tənzimləmə"
+    | "Hesab";
   targetId: string;
   action: string;
   details: string;
@@ -233,4 +252,3 @@ export interface AdminSession {
   loggedInAt: string;
   tokenPreview: string;
 }
-

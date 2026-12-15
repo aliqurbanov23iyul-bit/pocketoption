@@ -109,7 +109,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ store, onNavigate 
     {
       label: 'Telegram bot vəziyyəti',
       value: metrics.telegramConnected ? 'Qoşulub' : 'Dayandırılıb',
-      subtext: store.telegram.botUsername,
+      subtext: store.telegram.botUsername+" · "+(store.telegram.report?.total||0)+" ssenari",
       icon: Bot,
       accent: metrics.telegramConnected ? 'text-emerald-400' : 'text-rose-400',
       onClick: () => onNavigate('telegram'),

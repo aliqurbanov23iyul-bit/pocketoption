@@ -1,12 +1,19 @@
-import {Broadcast} from '../Broadcast'
-import React, { useState } from 'react';
-import { Bot, Plus, Power, Send, Trash2 } from 'lucide-react';
-import type { OtcAsset, TelegramBotState, TradeDirection } from '../../types/admin';
-import { StatusText } from '../ui/StatusText';
+import { ScenarioPanel, durationLabel, type Options } from "../ScenarioPanel";
+import { Broadcast } from "../Broadcast";
+import React, { useState } from "react";
+import { Bot, Plus, Power, Send, Trash2 } from "lucide-react";
+import type {
+  OtcAsset,
+  TelegramBotState,
+  TradeDirection,
+} from "../../types/admin";
+import { StatusText } from "../ui/StatusText";
 
 interface TelegramBotViewProps {
   telegram: TelegramBotState;
   otcAssets: OtcAsset[];
+  onHealth: () => Promise<void>;
+  onOptions: (s: Options) => Promise<void>;
   onToggleConnection: () => Promise<void>;
   onUpdateSettings: (patch: {
     channelId: string;
@@ -17,7 +24,7 @@ interface TelegramBotViewProps {
   onAddAuthorized: (
     telegramId: string,
     username: string,
-    role: 'Baş Admin' | 'Siqnal Operatoru'
+    role: "Baş Admin" | "Siqnal Operatoru",
   ) => Promise<void>;
   onRemoveAuthorized: (id: string) => Promise<void>;
   onSendTestSignal: (params: {
@@ -31,6 +38,8 @@ interface TelegramBotViewProps {
 export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
   telegram,
   otcAssets,
+  onHealth,
+  onOptions,
   onToggleConnection,
   onUpdateSettings,
   onAddAuthorized,
@@ -40,17 +49,38 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
   const [channelId, setChannelId] = useState(telegram.channelId);
   const [autoDispatch, setAutoDispatch] = useState(telegram.autoDispatch);
   const [defaultAsset, setDefaultAsset] = useState(telegram.defaultAsset);
-  const [defaultDuration, setDefaultDuration] = useState(telegram.defaultDuration);
+  const [defaultDuration, setDefaultDuration] = useState(
+    telegram.report?.settings.durations
+      .map(durationLabel)
+      .find((x) => x === telegram.defaultDuration) ||
+      durationLabel(telegram.report?.settings.durations[0] || 60),
+  );
 
   const [signalAsset, setSignalAsset] = useState(telegram.defaultAsset);
-  const [signalDirection, setSignalDirection] = useState<TradeDirection>('Yuxarı');
-  const [signalDuration, setSignalDuration] = useState(telegram.defaultDuration);
-  const [signalNote, setSignalNote] = useState('');
+  const [signalDirection, setSignalDirection] =
+    useState<TradeDirection>("Yuxarı");
+  const [signalDuration, setSignalDuration] = useState(
+    telegram.report?.settings.durations
+      .map(durationLabel)
+      .find((x) => x === telegram.defaultDuration) ||
+      durationLabel(telegram.report?.settings.durations[0] || 60),
+  );
+  React.useEffect(() => {
+    const options =
+      telegram.report?.settings.durations.map(durationLabel) || [];
+    if (options.length) {
+      if (!options.includes(signalDuration)) setSignalDuration(options[0]);
+      if (!options.includes(defaultDuration)) setDefaultDuration(options[0]);
+    }
+  }, [telegram.report?.settings.durations.join()]);
+  const [signalNote, setSignalNote] = useState("");
   const [sendingSignal, setSendingSignal] = useState(false);
 
-  const [newTgId, setNewTgId] = useState('');
-  const [newTgUser, setNewTgUser] = useState('');
-  const [newTgRole, setNewTgRole] = useState<'Baş Admin' | 'Siqnal Operatoru'>('Siqnal Operatoru');
+  const [newTgId, setNewTgId] = useState("");
+  const [newTgUser, setNewTgUser] = useState("");
+  const [newTgRole, setNewTgRole] = useState<"Baş Admin" | "Siqnal Operatoru">(
+    "Siqnal Operatoru",
+  );
 
   const handleSendSignal = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +92,7 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
         duration: signalDuration,
         note: signalNote,
       });
-      setSignalNote('');
+      setSignalNote("");
     } finally {
       setSendingSignal(false);
     }
@@ -72,8 +102,8 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
     e.preventDefault();
     if (!newTgId.trim() || !newTgUser.trim()) return;
     await onAddAuthorized(newTgId, newTgUser, newTgRole);
-    setNewTgId('');
-    setNewTgUser('');
+    setNewTgId("");
+    setNewTgUser("");
   };
 
   return (
@@ -82,9 +112,13 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 flex items-center justify-between gap-3">
           <div>
-            <span className="text-xs text-slate-400 block">Bot bağlantı vəziyyəti</span>
+            <span className="text-xs text-slate-400 block">
+              Bot bağlantı vəziyyəti
+            </span>
             <div className="mt-1.5">
-              <StatusText status={telegram.connected ? 'Qoşulub' : 'Dayandırılıb'} />
+              <StatusText
+                status={telegram.connected ? "Qoşulub" : "Dayandırılıb"}
+              />
             </div>
             <span className="text-xs font-mono text-slate-500 mt-1 block">
               {telegram.botUsername}
@@ -95,8 +129,8 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
             onClick={onToggleConnection}
             className={`p-2.5 rounded-lg transition-colors cursor-pointer ${
               telegram.connected
-                ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30'
-                : 'bg-rose-600/20 text-rose-400 hover:bg-rose-600/30'
+                ? "bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30"
+                : "bg-rose-600/20 text-rose-400 hover:bg-rose-600/30"
             }`}
             aria-label="Bot bağlantısını dəyiş"
           >
@@ -105,11 +139,15 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
         </div>
 
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5">
-          <span className="text-xs text-slate-400 block">Göndərilən test siqnalları</span>
+          <span className="text-xs text-slate-400 block">
+            Göndərilən test siqnalları
+          </span>
           <span className="text-2xl font-semibold font-mono tabular-nums text-white mt-1.5 block">
             {telegram.totalSent}
           </span>
-          <span className="text-xs text-slate-500 mt-1 block">Ümumi simulyasiya göndərişi</span>
+          <span className="text-xs text-slate-500 mt-1 block">
+            Ümumi simulyasiya göndərişi
+          </span>
         </div>
 
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5">
@@ -117,7 +155,9 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
           <span className="text-2xl font-semibold font-mono tabular-nums text-emerald-400 mt-1.5 block">
             {telegram.successfulSent}
           </span>
-          <span className="text-xs text-slate-500 mt-1 block">Telegram API təsdiqli</span>
+          <span className="text-xs text-slate-500 mt-1 block">
+            Telegram API təsdiqli
+          </span>
         </div>
 
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5">
@@ -125,17 +165,48 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
           <span className="text-2xl font-semibold font-mono tabular-nums text-rose-400 mt-1.5 block">
             {telegram.failedSent}
           </span>
-          <span className="text-xs text-slate-500 mt-1 block">Limit / bağlantı xətaları</span>
+          <span className="text-xs text-slate-500 mt-1 block">
+            Limit / bağlantı xətaları
+          </span>
         </div>
       </div>
 
-      <Broadcast count={telegram.subscribers||0} connected={telegram.connected}/>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-400">
+        <button
+          onClick={onHealth}
+          className="bg-blue-600 rounded-lg text-white px-3 py-2"
+        >
+          Bağlantını yoxla
+        </button>
+        {telegram.health && (
+          <span>
+            {telegram.health.checked} ·{" "}
+            {telegram.health.ok
+              ? "Telegram aktiv · Webhook " +
+                (telegram.health.hook ? "aktiv" : "yoxdur") +
+                " · Düymələr " +
+                (telegram.health.buttons ? "aktiv" : "bağlı") +
+                " · Növbə " +
+                telegram.health.pending
+              : "Bağlantı alınmadı"}
+          </span>
+        )}
+      </div>
+      {telegram.report && (
+        <ScenarioPanel data={telegram.report} save={onOptions} />
+      )}
+      <Broadcast
+        count={telegram.subscribers || 0}
+        connected={telegram.connected}
+      />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Test Signal Sender */}
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
             <Send className="w-4 h-4 text-blue-400" />
-            <h2 className="text-base font-semibold text-white">Test mesajı və siqnal göndər</h2>
+            <h2 className="text-base font-semibold text-white">
+              Test mesajı və siqnal göndər
+            </h2>
           </div>
 
           <form onSubmit={handleSendSignal} className="space-y-4">
@@ -166,11 +237,11 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
                   onChange={(e) => setSignalDuration(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-lg bg-[#070B14] border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500"
                 >
-                  <option value="1 dəq">1 dəq</option>
-                  <option value="2 dəq">2 dəq</option>
-                  <option value="3 dəq">3 dəq</option>
-                  <option value="5 dəq">5 dəq</option>
-                  <option value="15 dəq">15 dəq</option>
+                  {(telegram.report?.settings.durations || [60]).map((x) => (
+                    <option key={x} value={durationLabel(x)}>
+                      {durationLabel(x)}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -182,22 +253,22 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
               <div className="grid grid-cols-2 gap-1 p-1 bg-[#070B14] border border-slate-800 rounded-lg">
                 <button
                   type="button"
-                  onClick={() => setSignalDirection('Yuxarı')}
+                  onClick={() => setSignalDirection("Yuxarı")}
                   className={`py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                    signalDirection === 'Yuxarı'
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                    signalDirection === "Yuxarı"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
                   Yuxarı (CALL)
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSignalDirection('Aşağı')}
+                  onClick={() => setSignalDirection("Aşağı")}
                   className={`py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                    signalDirection === 'Aşağı'
-                      ? 'bg-rose-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                    signalDirection === "Aşağı"
+                      ? "bg-rose-600 text-white"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
                   Aşağı (PUT)
@@ -219,7 +290,8 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
             </div>
 
             <div className="p-3 rounded-lg bg-[#070B14] border border-slate-800 text-xs font-mono text-slate-300">
-              Önizləmə: [QT TEST] {signalAsset} · {signalDirection.toUpperCase()} · {signalDuration}
+              Önizləmə: [QT TEST] {signalAsset} ·{" "}
+              {signalDirection.toUpperCase()} · {signalDuration}
             </div>
 
             <button
@@ -227,7 +299,7 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
               disabled={sendingSignal}
               className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-xs font-semibold text-white transition-colors cursor-pointer"
             >
-              {sendingSignal ? 'Göndərilir...' : 'Test siqnalı göndər'}
+              {sendingSignal ? "Göndərilir..." : "Test siqnalı göndər"}
             </button>
           </form>
         </div>
@@ -236,7 +308,9 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
         <div className="bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
             <Bot className="w-4 h-4 text-blue-400" />
-            <h2 className="text-base font-semibold text-white">Bot tənzimləmələri</h2>
+            <h2 className="text-base font-semibold text-white">
+              Bot tənzimləmələri
+            </h2>
           </div>
 
           <div className="space-y-4">
@@ -290,9 +364,11 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
                   onChange={(e) => setDefaultDuration(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-lg bg-[#070B14] border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500"
                 >
-                  <option value="1 dəq">1 dəq</option>
-                  <option value="3 dəq">3 dəq</option>
-                  <option value="5 dəq">5 dəq</option>
+                  {(telegram.report?.settings.durations || [60]).map((x) => (
+                    <option key={x} value={durationLabel(x)}>
+                      {durationLabel(x)}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -300,7 +376,8 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
             <label className="inline-flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer pt-1">
               <input
                 type="checkbox"
-                disabled checked={autoDispatch}
+                disabled
+                checked={autoDispatch}
                 onChange={(e) => setAutoDispatch(e.target.checked)}
                 className="w-4 h-4 rounded border-slate-700 bg-[#070B14] text-blue-600"
               />
@@ -310,7 +387,12 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
             <button
               type="button"
               onClick={() =>
-                onUpdateSettings({ channelId, autoDispatch, defaultAsset, defaultDuration })
+                onUpdateSettings({
+                  channelId,
+                  autoDispatch,
+                  defaultAsset,
+                  defaultDuration,
+                })
               }
               className="w-full py-2.5 px-4 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors cursor-pointer"
             >
@@ -323,7 +405,9 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
       {/* Authorized Accounts & Signal History */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-2 bg-[#0B1221] border border-slate-800/80 rounded-xl p-5 space-y-4">
-          <h3 className="text-sm font-semibold text-white">Səlahiyyətli Telegram hesabları</h3>
+          <h3 className="text-sm font-semibold text-white">
+            Səlahiyyətli Telegram hesabları
+          </h3>
 
           <form onSubmit={handleAddAuth} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
@@ -346,7 +430,9 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
               <select
                 value={newTgRole}
                 onChange={(e) =>
-                  setNewTgRole(e.target.value as 'Baş Admin' | 'Siqnal Operatoru')
+                  setNewTgRole(
+                    e.target.value as "Baş Admin" | "Siqnal Operatoru",
+                  )
                 }
                 className="flex-1 px-3 py-2 rounded-lg bg-[#070B14] border border-slate-800 text-xs text-white"
               >
@@ -365,9 +451,14 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
 
           <div className="divide-y divide-slate-800/60 border-t border-slate-800/80 pt-2">
             {telegram.authorizedAccounts.map((acc) => (
-              <div key={acc.id} className="py-3 flex items-center justify-between gap-2">
+              <div
+                key={acc.id}
+                className="py-3 flex items-center justify-between gap-2"
+              >
                 <div>
-                  <p className="text-xs font-medium text-white">{acc.username}</p>
+                  <p className="text-xs font-medium text-white">
+                    {acc.username}
+                  </p>
                   <p className="text-[11px] font-mono text-slate-400">
                     ID: {acc.telegramId} · {acc.role}
                   </p>
@@ -387,7 +478,9 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
 
         <div className="lg:col-span-3 bg-[#0B1221] border border-slate-800/80 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-800/80">
-            <h3 className="text-sm font-semibold text-white">Siqnal tarixçəsi</h3>
+            <h3 className="text-sm font-semibold text-white">
+              Siqnal tarixçəsi
+            </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -404,8 +497,12 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
               <tbody className="divide-y divide-slate-800/60 text-xs">
                 {telegram.signalHistory.map((sig) => (
                   <tr key={sig.id} className="hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono text-slate-300">{sig.id}</td>
-                    <td className="py-3 px-4 font-medium text-white">{sig.asset}</td>
+                    <td className="py-3 px-4 font-mono text-slate-300">
+                      {sig.id}
+                    </td>
+                    <td className="py-3 px-4 font-medium text-white">
+                      {sig.asset}
+                    </td>
                     <td className="py-3 px-4">
                       <StatusText status={sig.direction} />
                     </td>
@@ -426,4 +523,3 @@ export const TelegramBotView: React.FC<TelegramBotViewProps> = ({
     </div>
   );
 };
-
