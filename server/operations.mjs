@@ -76,12 +76,12 @@ async function settle(q) {
       pnl: +(credit - t.amount).toFixed(2),
     });
     const actor = { name: "QT", ip: "server" };
-    if (credit) await change(q, actor, t.accountId, credit, "Bağlanış " + t.id);
+    if (credit) await change(q, actor, t.accountId, credit, "Bağlanış " + t.id,t.wallet==="demo");
     await put(q, "trades", t);
     await audit(q, actor, "Balans", t.accountId, t.status, t.id);
   }
 }
-async function view(q, u) {
+async function view(q,u,wallet) {
   const data = {
     accounts: [],
     deposits: [],
@@ -104,7 +104,7 @@ async function view(q, u) {
     else data[kind].push(item);
   }
   if (!u.admin) {
-    const [w] = await q("select cents from qt_wallets where id=$1", u.id);
+    const [w] = await q("select cents,demo from qt_wallets where id=$1", u.id);
     return {
       serverTime: Date.now(),
       training: (
@@ -113,14 +113,14 @@ async function view(q, u) {
           Date.now(),
         )
       )[0],
-      balance: Number(w.cents) / 100,
+      balances:{virtual:Number(w.cents)/100,demo:Number(w.demo)/100},wallet,balance:Number(wallet==="demo"?w.demo:w.cents)/100,
       maxDeposit: Number(
         (await q("select data from qt_events where kind='settings'"))[0].data
           .maxTestDepositLimit,
       ),
       assets: data.otcAssets.reverse().map(market),
-      trades: data.trades.slice(0, 500),
-      rows: [...data.deposits, ...data.withdrawals]
+      trades: data.trades.filter(t=>(t.wallet||"virtual")===wallet).slice(0, 500),
+      rows: [...data.deposits, ...data.withdrawals].filter(t=>(t.wallet||"virtual")===wallet)
         .sort((a, b) => b.time - a.time)
         .map((x) => ({
           id: x.id,
@@ -175,7 +175,8 @@ async function view(q, u) {
   data.telegram.maskedToken = process.env.TELEGRAM_BOT_TOKEN ? "••••••••" : "—";
   return data;
 }
-async function terminal(q, u, op, p) {
+async function terminal(q,u,op,p,wallet){
+ const demo=wallet==="demo";
   if (op === "request") {
     const { method, amount } = p,
       deposit = amount > 0,
@@ -190,9 +191,9 @@ async function terminal(q, u, op, p) {
     );
     if (!deposit) {
       const [w] = await q(
-        "select cents-(select coalesce(sum((data->>'amount')::numeric*100),0) from qt_events where kind='withdrawals' and owner_id=$1 and data->>'status'='Gözləyir') as available from qt_wallets where id=$2",
+        "select (case when $3='demo' then demo else cents end)-(select coalesce(sum((data->>'amount')::numeric*100),0) from qt_events where kind='withdrawals' and owner_id=$1 and coalesce(data->>'wallet','virtual')=$3 and data->>'status'='Gözləyir') as available from qt_wallets where id=$2",
         u.id,
-        u.id,
+        u.id,wallet,
       );
       check(
         Number(w.available) >= n * 100,
@@ -207,7 +208,7 @@ async function terminal(q, u, op, p) {
       id,
       accountId: u.id,
       email: u.email || "—",
-      deposit,
+      deposit,wallet,
       method,
       amount: n,
       currency: "AZN",
@@ -216,9 +217,9 @@ async function terminal(q, u, op, p) {
       status: pending,
       isTestSimulation: true,
       ...(deposit
-        ? { paymentMethod: methods[method].name }
+        ? { paymentMethod: (demo?"QT Demo · ":"QT Real (test) · ")+methods[method].name }
         : {
-            withdrawalMethod: methods[method].name,
+            withdrawalMethod: (demo?"QT Demo · ":"QT Real (test) · ")+methods[method].name,
             destinationMasked: "Simulyasiya",
           }),
     };
@@ -249,13 +250,13 @@ async function terminal(q, u, op, p) {
     );
     const instrument = market(x.data),
       id = uuid();
-    await change(q, u, u.id, -amount, "Əməliyyat " + id);
+    await change(q, u, u.id, -amount, "Əməliyyat " + id,demo);
     const time = Date.now(),
       price = at(instrument, time / 1000);
     await put(q, "trades", {
       id,
       accountId: u.id,
-      asset: instrument.symbol,
+      wallet,asset: instrument.symbol,
       instrument,
       side,
       direction: side === "buy" ? "Yuxarı" : "Aşağı",
@@ -301,7 +302,7 @@ async function manage(q, u, op, args) {
         u,
         d.accountId,
         d.deposit ? d.amount : -d.amount,
-        category + " " + d.id + " " + String(b || ""),
+        category + " " + d.id + " " + String(b || ""),d.wallet==="demo",
       );
     }
     d.status = action === "approve" ? "Təsdiqləndi" : "Rədd edildi";
@@ -466,7 +467,7 @@ async function manage(q, u, op, args) {
 }
 export async function operate(r) {
   return transaction(async (q) => {
-    const u = await session(q, r, r.admin);
+    const wallet=r.wallet==="demo"?"demo":"virtual";const u = await session(q, r, r.admin);
     check(u, "Giriş tələb olunur", 401);
     for (const x of await q(
       "insert into qt_wallets(id) select public_id from qt_users where not exists(select 1 from qt_wallets where id=public_id) on conflict do nothing returning id",
@@ -482,7 +483,7 @@ export async function operate(r) {
           /^[a-f0-9-]{36}$/.test(key),
       );
       const actor = (r.admin ? "admin:" : "user:") + (u.id || u.name),
-        payload = hash(JSON.stringify([op, args]));
+        payload = hash(JSON.stringify([op,args,wallet]));
       const added = await q(
         "insert into qt_once values($1,$2,$3) on conflict do nothing returning key",
         actor,
@@ -491,7 +492,7 @@ export async function operate(r) {
       );
       if (added.length) {
         if (r.admin) await manage(q, u, op, args);
-        else await terminal(q, u, op, args[0]);
+        else await terminal(q,u,op,args[0],wallet);
       } else
         check(
           (
@@ -505,6 +506,6 @@ export async function operate(r) {
           409,
         );
     }
-    return view(q, u);
+    return view(q,u,wallet);
   });
 }

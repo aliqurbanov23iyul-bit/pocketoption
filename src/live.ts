@@ -1,6 +1,15 @@
 import {syncMarket,marketOrigin} from './data/sampleMarketData'
 import type { SampleAsset, SimulatedTrade } from "./types/trading";
+export type Wallet = 'virtual'|'demo'
+const preference=()=> 'qt.wallet.'+document.documentElement.dataset.uid
+export function chooseWallet(wallet:Wallet){
+ if(snapshot.wallet===wallet)return
+ sessionStorage.setItem(preference(),wallet)
+ location.reload()
+}
 export type Snapshot = {
+ wallet:Wallet
+ balances:Record<Wallet,number>
   training:{durations:number[],scenarios:{id:string;asset:string;starts:string;ends:string;direction:string;duration:number}[]};maxDeposit: number;
   balance: number;
   assets: (SampleAsset & { active: boolean })[];
@@ -14,13 +23,13 @@ export function sync(op?: string, payload?: object) {
     ? JSON.stringify({ op, key: crypto.randomUUID(), args: [payload] })
     : undefined;
   const task = queue.then(async () => {
-    const options = body
+    const wallet=sessionStorage.getItem(preference())==="demo"?"demo":"virtual"; const options = body
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json","X-QT-Wallet":wallet },
           body,
         }
-      : { cache: "no-store" as const };
+      : { cache: "no-store" as const,headers:{"X-QT-Wallet":wallet} };
     const before=performance.now(); const res = await fetch("/api/terminal", options).catch(() =>
       fetch("/api/terminal", options),
     );

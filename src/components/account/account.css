@@ -1213,8 +1213,8 @@ dialog.pm.pm-light {
   }
 }
 
-body:has(.fm.on, dialog.pm[open]) header .qt-caption span:first-child{display:none}
-body:has(.fm.on, dialog.pm[open]) header .qt-caption:before{content:"Demo"}
+
+
 .fm-menu,.trade-choice{background:#21273c}
 .fm-menu button,.trade-choice button{font:500 14px "Noto Sans";border:1px solid transparent;padding:0 24px;gap:11px}
 .fm-menu button:last-child{color:white;background:#293145;justify-content:flex-start}

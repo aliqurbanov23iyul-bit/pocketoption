@@ -23,3 +23,14 @@
 .qt-menu details[open] .qt-down {transform:rotate(180deg)}
 .qt-menu summary:hover,.qt-menu button:hover {background-color:#314560}
 @media(max-width:720px){.qt-menu{position:fixed;top:58px;right:10px;width:min(326px,calc(100vw - 20px));padding:12px;font-size:15px}.qt-actions{gap:6px}.qt-actions button{width:40px}}
+
+header button[data-qt-wallet]{min-width:118px;height:49px;padding:7px 32px 3px 15px;background:#1d2130;border:1px solid #373e50;border-radius:9px}
+header button[data-qt-wallet] .qt-caption{font-size:12px;line-height:14px;top:-6px;color:#99b3cc}
+header button[data-qt-wallet] [data-testid=virtual-balance]{font-size:19px;font-weight:500;line-height:24px}
+header .qt-test-label{font-size:9px;letter-spacing:.04em;color:#9cc2df;position:absolute;bottom:2px;right:8px}
+header .qt-mode{font-style:normal;font-size:11px;color:#a3c2dc}
+header .qt-menu{padding:20px;gap:10px;border-radius:14px;top:calc(100% + 9px);width:min(350px,calc(100vw - 20px))}
+header .qt-menu .qt-switch{text-align:left;min-height:64px}
+header .qt-menu .qt-row small{font-variant-numeric:tabular-nums}
+header .qt-menu .qt-options{background:transparent;font-size:12px;color:#9ab3ce;cursor:pointer}
+@media(max-width:720px){header .qt-menu{position:fixed;top:60px;right:10px;padding:14px}header button[data-qt-wallet]{min-width:99px;height:39px;padding:5px 22px 2px 8px}header button[data-qt-wallet] .qt-caption{font-size:10px;left:4px}header button[data-qt-wallet] [data-testid=virtual-balance]{font-size:15px}header .qt-test-label{font-size:8px;right:3px;bottom:0}}

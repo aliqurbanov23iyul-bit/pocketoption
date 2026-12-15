@@ -1,3 +1,4 @@
+import {snapshot} from '../../live'
 import { audioEngine } from "../../utils/audioEngine";
 import {
   languages,
@@ -616,7 +617,7 @@ export function ProfilePanel(p: Props) {
                 </div>
                 <div className="pm-balance">
                   <span>
-                    <small>QT Demo</small>
+                    <small>{snapshot.wallet==="demo"?"QT Demo":"QT Real · Test"}</small>
                     {amount(p.balance)}
                   </span>
                   <button onClick={() => p.finance(0)}>

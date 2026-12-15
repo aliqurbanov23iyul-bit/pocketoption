@@ -23,7 +23,7 @@ export function endpoint(route) {
             req.socket.remoteAddress,
         ).split(",")[0],
         device: (req.headers["user-agent"] || "").slice(0, 120),
-        method: req.method,
+        wallet:req.headers["x-qt-wallet"]==="demo"?"demo":"virtual", method: req.method,
         body: {},
         token: hash(req.cookies?.[key] || ""),
       };

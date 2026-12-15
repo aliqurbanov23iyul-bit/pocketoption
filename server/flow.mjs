@@ -72,6 +72,15 @@ try {
     ),
     50200,
   );
+  await t.goto(url+'/')
+ await t.getByTestId('account-selector-btn').click()
+ await t.locator('[data-wallet-choice=demo]').click()
+ await t.locator('[data-qt-wallet=demo]').waitFor()
+ await t.reload()
+ await t.locator('[data-qt-wallet=demo]').click()
+ await t.locator('[data-wallet-choice=virtual]').click()
+ await t.locator('[data-qt-wallet=virtual]').waitFor()
+ console.log('PASS selector and wallet persistence')
   console.log("PASS withdrawal, F5 and synced balance");
 } catch (e) {
   console.log(e.message.slice(0, 390));

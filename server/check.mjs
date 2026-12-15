@@ -6,11 +6,11 @@ const name = "local" + Date.now(),
   pass = crypto.randomUUID();
 function client() {
   let cookie = "";
-  return async (path, body, status = 200) => {
+  return async (path,body,status=200,wallet="virtual") => {
     const r = await fetch(url + "/api/" + path, {
       method: body ? "POST" : "GET",
       headers: {
-        Origin: url,
+        Origin: url,"X-QT-Wallet":wallet,
         Cookie: cookie,
         "Content-Type": "application/json",
       },
@@ -123,6 +123,16 @@ await user(
   422,
 );
 await admin("admin", call("otcAssets.save", { ...asset, payoutPercent: 83 }));
+const demo=(body)=>user('terminal',body,200,'demo')
+const dep2=await demo(call('request',{amount:70,method:0}))
+await admin('admin',call('deposits.approve',dep2.rows[0].id,'test'))
+assert.equal((await demo()).balance,70)
+const out2=await demo(call('request',{amount:-20,method:0}))
+await admin('admin',call('withdrawals.approve',out2.rows[0].id,'test'))
+assert.equal((await demo()).balance,50)
+assert.equal((await user('terminal')).balance,500)
+const dt=await demo(call('trade',{asset:asset.id,side:'buy',amount:5,duration:3}))
+assert.equal(dt.balance,45)
 const tr = await user(
   "terminal",
   call("trade", { asset: asset.id, side: "buy", amount: 10, duration: 3 }),
@@ -131,6 +141,10 @@ assert.equal(tr.trades[0].payoutPercent, 83);
 assert.equal(tr.balance, 490);
 await new Promise((r) => setTimeout(r, 3200));
 assert.notEqual((await user("terminal")).trades[0].status, "Açıq");
+const done=await demo()
+assert.equal(done.trades.length,1)
+assert.equal(done.balance,50+done.trades[0].pnl)
+console.log('PASS wallet isolation, settlements, deposits, withdrawals')
 await admin("admin", call("accounts.updateStatus", id, "Bloklanıb"));
 await user("terminal", undefined, 401);
 await user("auth", { action: "login", username: name, password: pass }, 403);

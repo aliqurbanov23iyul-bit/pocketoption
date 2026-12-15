@@ -55,7 +55,7 @@ http
           token: hash(cookie || ""),
           ip: req.socket.remoteAddress,
           device: (req.headers["user-agent"] || "").slice(0, 120),
-          method: req.method,
+          wallet:req.headers["x-qt-wallet"]==="demo"?"demo":"virtual", method: req.method,
           body: {},
         };
         if (req.method === "POST") {

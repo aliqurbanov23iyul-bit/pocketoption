@@ -1,3 +1,4 @@
+import {snapshot,chooseWallet,type Wallet as WalletKey} from '../../live'
 import { Coins, GraduationCap, Vault, Wallet, ArrowDownToLine, ArrowLeftRight, ChevronDown, Network } from 'lucide-react';
 import './account-menu.css';
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -47,7 +48,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onOpenFinancePreview,
 }) => {
-  const switchCurrency = () => onChangeCurrency(currency === "AZN" ? "USD" : "AZN");
+  const selected=snapshot.wallet
+  const other:WalletKey=selected==='demo'?'virtual':'demo'
+  const name=(w:WalletKey)=>w==='demo'?'QT Demo':'QT Real'
+  const money=(w:WalletKey)=>masked?'••••':(currency==='AZN'?'₼':'$')+snapshot.balances[w].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+  const switchCurrency=()=>onChangeCurrency(currency==='AZN'?'USD':'AZN')
   function showFinance(tab: number) {
     setAccountOpen(false);
     onOpenFinancePreview(tab);
@@ -154,12 +159,12 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={accountOpen}
             aria-label="Hesab menyusu"
             title="Hesab menyusu"
-            data-testid="account-selector-btn"
+            data-testid="account-selector-btn" data-qt-wallet={selected}
             className="h-10 lg:h-[42px] bg-[#23283B] hover:bg-[#2A3144] border border-[#8EA5C0]/18 rounded-md px-2.5 lg:px-3 flex items-center gap-2 transition-colors"
           >
             <div className="text-left leading-none">
               <div className="qt-caption">
-                <span>{BRANDING_CONFIG.realPreviewLabel}</span>
+                <span>{name(selected)}</span>
                 <span>{currency}</span>
               </div>
               <div
@@ -169,11 +174,11 @@ export const Header: React.FC<HeaderProps> = ({
                 {masked
                   ? "••••••"
                   : displayBalance.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
+                      minimumFractionDigits:2,maximumFractionDigits: 2,
                     })}
               </div>
             </div>
-            <i className="qt-caret" aria-hidden="true" />
+            {selected==="virtual"&&<small className="qt-test-label">TEST</small>}<i className="qt-caret" aria-hidden="true" />
           </button>
 
           <AnimatePresence>
@@ -189,8 +194,8 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <section>
                 <div className="qt-row">
-                  <Coins />
-                  <div>QT · Simulyasiya<small>{masked ? '••••' : currency === 'AZN' ? '₼0' : '$0'}</small></div>
+                  {selected==='demo'?<GraduationCap/>:<Coins/>}
+                  <div>{name(selected)} <em className="qt-mode">Simulyasiya</em><small>{money(selected)}</small></div>
                   <button className="qt-unit" aria-label="Valyutanı dəyiş" onClick={switchCurrency}>{currency}</button>
                 </div>
                 <div className="qt-actions">
@@ -199,11 +204,17 @@ export const Header: React.FC<HeaderProps> = ({
                   <button onClick={switchCurrency} aria-label="USD / AZN" title="USD / AZN"><ArrowLeftRight/></button>
                 </div>
               </section>
+              <button type="button" data-wallet-choice={other} className="qt-row qt-switch" onClick={()=>chooseWallet(other)}>
+                {other==='demo'?<GraduationCap/>:<Coins/>}
+                <div>{name(other)}{other==='virtual'&&<em className="qt-mode"> · Test</em>}<small>{money(other)}</small></div>
+              </button>
               <details>
-                <summary className="qt-row" title="Demo hesabının ayarları">
-                  <GraduationCap/>
-                  <div>QT Demo<small>{masked ? '••••' : (currency === 'AZN' ? '₼' : '$') + displayBalance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</small></div>
-                </summary>
+                <summary className="qt-row"><Network/>Forex<ChevronDown className="qt-down"/></summary>
+                <p className="px-3 pb-3 text-sm text-slate-400">Forex hesabı qoşulmayıb.</p>
+                </details>
+              <button className="qt-row" onClick={() => showFinance(1)}><Vault/>Mənim Kassam<span>Açın</span></button>
+              <details className="qt-options">
+                <summary>Hesab ayarları</summary>
                 <div className="p-3">
                                     <div className="mt-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 bg-[#1E2335] rounded p-0.5">
@@ -272,13 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                 </div>
 
-              </details>
-              <details>
-                <summary className="qt-row"><Network/>Forex<ChevronDown className="qt-down"/></summary>
-                <p className="px-3 pb-3 text-sm text-slate-400">Forex hesabı qoşulmayıb.</p>
-              </details>
-              <button className="qt-row" onClick={() => showFinance(1)}><Vault/>Mənim Kassam<span>Açın</span></button>
-            </motion.div>
+              </details></motion.div>
           )}
           </AnimatePresence>
         </div>
