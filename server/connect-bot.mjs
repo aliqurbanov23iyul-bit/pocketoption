@@ -40,12 +40,12 @@ await post("setWebhook", {
 });
 const commands = [
   ["start", "Ana səhifə"],
-  ["signals", "Test siqnalı al"],
+  ["signals", "Siqnal al"],
   ["history", "Siqnal tarixçəsi"],
   ["status", "Tənzimləmələr"],
   ["help", "Məlumat"],
-  ["test", "Bağlantını yoxla"],
-  ["subscribe", "Test bildirişlərinə abunə ol"],
+  ["ping", "Bağlantını yoxla"],
+  ["subscribe", "Bildirişlərə abunə ol"],
   ["stop", "Abunəlikdən çıx"],
 ];
 await post("setMyCommands", {

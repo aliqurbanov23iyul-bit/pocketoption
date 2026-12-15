@@ -50,7 +50,7 @@ try {
   const calls = [],
     scheduled = [];
   const deps = {
-    send: async (m, b) => calls.push([m, b]),
+    send: async (m, b) => { calls.push([m, b]); return {message_id: 777}; },
     enqueue: async (k) => scheduled.push(k),
     wait: async () => {},
   };
@@ -62,7 +62,7 @@ try {
     calls.every(([m, b]) => m === "editMessageText" && b.message_id === 32),
   );
   [10, 40, 70, 100].forEach((x, i) => expect(calls[i][1].text, x + "%"));
-  expect(calls[4][1].text, "OTC TEST SİQNALI");
+  expect(calls[4][1].text, "OTC SİQNALI");
   const [sig] = await sql(details);
   const { operate } = await import("./operations.mjs");
   await sql(
@@ -92,10 +92,14 @@ try {
   await runJob(scheduled[0], done);
   await runJob(scheduled[0], done);
   assert.equal(calls.length, 6);
-  expect(calls[5][1].text, "UĞURLA");
+  expect(calls[5][1].text, "İSTİQAMƏT TƏSDİQLƏNDİ");
   const again = await call("again");
   assert(again.job);
   await runJob(again.job, deps);
+  assert.equal(calls[6][0], "sendMessage");
+  assert.equal(calls.length, 11);
+  assert(calls.slice(7).every(([m,b]) => m === "editMessageText" && b.message_id === 777));
+  assert(!/test/i.test(JSON.stringify([start.view, calls])));
   assert.equal((await sql(details + "where s.chat=11")).length, 2);
   expect((await call("h:0")).view.text, "AUD/CHF");
   expect((await call("duration")).view.text, "AUD/CHF");

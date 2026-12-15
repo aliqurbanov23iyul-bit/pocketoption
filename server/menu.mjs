@@ -59,7 +59,7 @@ export function signalScreen(s) {
   return screen(
     [
       "━━━━━━━━━━━━━━━━━━",
-      "📊 OTC TEST SİQNALI",
+      "📊 OTC SİQNALI",
       "",
       "💱 Aktiv: " + s.instrument.symbol,
       s.direction === "AL" ? "🟢 İstiqamət: AL ↑" : "🔴 İstiqamət: SAT ↓",
@@ -67,7 +67,7 @@ export function signalScreen(s) {
       "🕒 Başlanğıc: " + clock(s.starts, true),
       "🏁 Bitmə: " + clock(s.ends, true),
       "🆔 Siqnal ID: #" + s.number,
-      "📌 Rejim: Sintetik test ssenarisi",
+      "📌 Mənbə: Sintetik qiymətlər",
       "━━━━━━━━━━━━━━━━━━",
     ].join("\n"),
     ...signalButtons(),
@@ -78,18 +78,18 @@ export function resultScreen(s) {
   return screen(
     [
       ok
-        ? "✅ TEST UĞURLA TAMAMLANDI"
+        ? "✅ İSTİQAMƏT TƏSDİQLƏNDİ"
         : s.outcome === "miss"
-          ? "❌ TEST UYĞUN GƏLMƏDİ"
+          ? "❌ İSTİQAMƏT TƏSDİQLƏNMƏDİ"
           : "⚠️ TEXNİKİ XƏTA",
       "💱 Aktiv: " + s.instrument.symbol,
       (s.direction === "AL" ? "📈" : "📉") + " İstiqamət: " + s.direction,
       "⏳ Müddət: " + duration(s.duration),
       "📊 Nəticə: " +
         (ok
-          ? "Gözlənilən istiqamət təsdiqləndi."
+          ? "Sintetik qiymət gözlənilən istiqamətdə dəyişdi."
           : s.outcome === "miss"
-            ? "Gözlənilən istiqamət təsdiqlənmədi."
+            ? "Sintetik qiymətin dəyişimi gözləntiyə uyğun olmadı."
             : "Ssenari yoxlanıla bilmədi."),
       "🆔 Siqnal ID: #" + s.number,
     ].join("\n"),
@@ -124,6 +124,7 @@ export async function route(q, input) {
         "/start": "home",
         "/help": "info",
         "/test": "test",
+        "/ping": "test",
         "/subscribe": "sub",
         "/stop": "stop",
         "/status": "settings",
@@ -155,7 +156,7 @@ export async function route(q, input) {
   } else if (action === "info" || action === "test") {
     s.menu = "info";
     view = screen(
-      action === "test" ? "✅ Bot işləyir. Bu, sınaq mesajıdır." : cfg.info,
+      action === "test" ? "✅ Bot aktivdir." : cfg.info,
       [back, home],
     );
   } else if (
@@ -179,14 +180,14 @@ export async function route(q, input) {
       await q("select 1 from qt_tg_subscribers where chat_id=$1", chat)
     ).length;
     view = screen(
-      "⚙️ Tənzimləmələr\n\nTest bildirişləri: " +
+      "⚙️ Tənzimləmələr\n\nBildirişlər: " +
         (sub ? "aktiv" : "bağlı") +
         "\nSiqnal nəticələri: " +
         (user.results ? "aktiv" : "bağlı"),
       [
         sub
           ? b("Abunəlikdən çıx", "stop")
-          : b("Test bildirişlərinə abunə ol", "sub"),
+          : b("Bildirişlərə abunə ol", "sub"),
       ],
       [
         user.results
@@ -309,7 +310,7 @@ export async function route(q, input) {
             asset: asset.id,
             symbol: asset.symbol,
             seconds,
-            message,
+            message: action === "again" ? null : message,
             source: id,
             ready: cfg.ready,
           }),

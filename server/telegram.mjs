@@ -80,7 +80,7 @@ export async function bot(t, action, a, b, c) {
           success = !!(await telegram("sendMessage", {
             chat_id: t.channelId,
             text: [
-              "[QT TEST] Simulyasiya",
+              "QT · Sintetik qiymətlər",
               a.asset,
               a.direction,
               a.duration,

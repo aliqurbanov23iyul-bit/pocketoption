@@ -70,7 +70,7 @@ export async function progress(p, edit, wait = (ms) => scheduler.wait(ms)) {
     const start = Date.now();
     await edit(
       screen(
-        "📊 Test ssenarisi hazırlanır...\n\n💱 " +
+        "📊 Siqnal hazırlanır...\n\n💱 " +
           p.symbol +
           "\n\n⏳ " +
           duration(p.seconds) +
@@ -101,12 +101,23 @@ async function current(job) {
 }
 async function prepare(job, send, enqueue, wait, now) {
   const p = job.payload;
-  const edit = (view) =>
-    send("editMessageText", {
+  const edit = async (view) => {
+    if (p.message == null) {
+      const sent = await send("sendMessage", { chat_id: job.chat, ...view });
+      if (!sent?.message_id) throw Error("Mesaj ID-si alınmadı");
+      p.message = sent.message_id;
+      await transaction(q => q(
+        "update qt_bot.jobs set payload=$2::jsonb where id=$1",
+        job.id, JSON.stringify(p)
+      ));
+      return;
+    }
+    return send("editMessageText", {
       chat_id: job.chat,
       message_id: p.message,
       ...view,
     });
+  };
   let [s] = await transaction((q) =>
     q(details + "where s.source=$1", p.source),
   );
