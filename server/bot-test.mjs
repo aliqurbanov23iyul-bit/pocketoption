@@ -218,6 +218,23 @@ try {
   assert.equal(res.code, 403);
   req.headers["x-telegram-bot-api-secret-token"] =
     process.env.TELEGRAM_WEBHOOK_SECRET;
+  const offline = [];
+  const fail = async () => {throw Object.assign(Error("quota"),{code:"53000"})};
+  for(const data of [null,"list","l:1","p:10","p:10:60","h:0","p:999:30"]) {
+    const body = data ? {update_id:id,callback_query:{message:req.body.message,from:{id:55},data}} : req.body;
+    await webhook({...req,body},res,{transact:fail, send:async (method,payload)=>{
+      if(payload.text) offline.push({method,...payload});
+    }});
+    assert.equal(res.code,200);
+  }
+  expect(offline[0].text,"Məşq mərkəzi");
+  assert.equal(offline[2].reply_markup.inline_keyboard[0][0].callback_data,"p:10");
+  expect(offline[3].text,"Müddət");
+  expect(offline[4].text,"OTC siqnalı");
+  assert.equal(offline[4].method,"sendMessage");
+  expect(offline[5].text,"yerinə yetirilmədi");
+  expect(offline[6].text,"yerinə yetirilmədi");
+  console.log("PASS quota fallback");
   await webhook(req, res, deps);
   assert.equal(res.code, 200);
   const count = calls.length;

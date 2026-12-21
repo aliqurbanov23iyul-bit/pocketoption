@@ -1,11 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/db.mjs";
+import { practice } from "../server/practice.mjs";
 import { route } from "../server/menu.mjs";
 import { telegram, publish, log } from "../server/bot-jobs.mjs";
 export async function webhook(
   req,
   res,
-  { send = telegram, enqueue = publish } = {},
+  { send = telegram, enqueue = publish, transact = transaction } = {},
 ) {
   res.setHeader("Cache-Control", "no-store");
   const key = Buffer.from(req.headers["x-telegram-bot-api-secret-token"] || "");
@@ -35,26 +36,27 @@ export async function webhook(
       () => {},
     );
   try {
-    const { job, view } = await transaction((q) =>
-      route(q, {
-        id,
-        chat,
-        name: String(from.username || from.first_name || "").slice(0, 80),
-        message: m.message_id,
-        callback: cb?.data,
-        text: message?.text,
-      }),
-    );
+    const input = {
+      id, chat, name: String(from.username || from.first_name || "").slice(0,80),
+      message: m.message_id, callback: cb?.data, text: message?.text,
+    };
+    const {job, view, limited} = await transact(q => route(q, input)).catch(error => {
+      if(error.code !== "53000") throw error;
+      console.warn("Telegram: database quota exceeded, practice menu only");
+      return {view: practice(input), limited: true};
+    });
     if (job) await enqueue(job);
     if (view) {
       try {
-        await send(cb ? "editMessageText" : "sendMessage", {
+        const edit = cb && !(limited && /^p:\d+:\d+$/.test(cb.data));
+        await send(edit ? "editMessageText" : "sendMessage", {
           chat_id: chat,
-          ...(cb ? { message_id: m.message_id } : {}),
+          ...(edit ? { message_id: m.message_id } : {}),
           ...view,
         });
       } catch (e) {
-        await log("Menyu", e.message);
+        if (limited && !e.permanent) return res.status(503).end();
+        if (!limited) await log("Menyu", e.message);
         if (cb && e.permanent)
           await send("sendMessage", { chat_id: chat, ...view });
       }

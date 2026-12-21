@@ -24,7 +24,7 @@ function flag(s) {
         .join("")
     : "";
 }
-const label = (a) => {
+export const label = (a) => {
   const [left, right] = a.symbol.replace(/ OTC$/i, "").split("/");
   const icon =
     ["Valyuta", "currencies"].includes(a.category)
