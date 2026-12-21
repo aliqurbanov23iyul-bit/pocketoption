@@ -2,7 +2,7 @@ import { scheduler } from "node:timers/promises";
 import { createHmac } from "node:crypto";
 import { transaction } from "./db.mjs";
 import { createSignal, details, evaluate, duration } from "./scenario.mjs";
-import { signalScreen, resultScreen, screen } from "./menu.mjs";
+import { copy, escapeText, signalScreen, resultScreen, screen } from "./menu.mjs";
 export const signature = (id) =>
   createHmac("sha256", process.env.TELEGRAM_WEBHOOK_SECRET)
     .update("job:" + id)
@@ -70,17 +70,14 @@ export async function progress(p, edit, wait = (ms) => scheduler.wait(ms)) {
     const start = Date.now();
     await edit(
       screen(
-        "📊 Siqnal hazırlanır...\n\n💱 " +
-          p.symbol +
-          "\n\n⏳ " +
-          duration(p.seconds) +
-          "\n\n" +
+        "<b>③  Məşq hazırlanır</b>\n\n" +
+          escapeText(p.symbol) + "  ·  " + duration(p.seconds) + "\n\n" +
           "█".repeat(n) +
           "░".repeat(10 - n) +
           " " +
           n * 10 +
           "%" +
-          (n === 10 ? "\n\n" + p.ready : ""),
+          (n === 10 ? "\n\n" + copy(p.ready) : ""),
       ),
     );
     await wait(Math.max(0, 1100 - (Date.now() - start)));

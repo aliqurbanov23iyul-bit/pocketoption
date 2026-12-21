@@ -27,75 +27,56 @@ function flag(s) {
 const label = (a) => {
   const [left, right] = a.symbol.replace(/ OTC$/i, "").split("/");
   const icon =
-    a.category === "Valyuta"
+    ["Valyuta", "currencies"].includes(a.category)
       ? flag(left) || flag(a.baseCountry)
-      : a.category === "Kripto"
+      : ["Kripto", "crypto"].includes(a.category)
         ? "🪙"
         : "📊";
   return (icon + flag(right || a.quoteCountry) + " " + a.symbol).trim();
 };
 const b = (text, callback_data) => ({ text, callback_data });
-const home = b("🏠 Ana səhifə", "home"),
-  back = b("◀️ Geri", "back"),
-  history = b("📜 Siqnal tarixçəsi", "h:0");
+const home = b("⌂ Əsas menyu", "home"),
+  back = b("‹ Geri", "back"),
+  history = b("🗂 Tarixçə", "h:0");
+export const escapeText = (value) => String(value ?? "")
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+export const copy = (text) => escapeText(text)
+  .replace(/sintetik qiymətlər/gi, "model qiymətləri")
+  .replace(/sintetik/gi, "məşq");
 export const screen = (text, ...rows) => ({
   text,
-  reply_markup: { inline_keyboard: rows },
+  parse_mode: "HTML",
+  reply_markup: { inline_keyboard: rows.filter(row => row.length) },
 });
-const pager = (key, page, total) => [
+const pager = (key, page, total) => total < 2 ? [] : [
   b("◀️", key + ":" + ((page + total - 1) % total)),
   b(page + 1 + "/" + total, "noop"),
   b("▶️", key + ":" + ((page + 1) % total)),
 ];
 export function signalButtons() {
   return [
-    [b("🔄 Yeni siqnal", "again")],
-    [b("💱 Aktiv dəyişdir", "list"), b("⏳ Müddəti dəyişdir", "duration")],
-    [history],
-    [home],
+    [b("↻ Yeni siqnal", "again")],
+    [b("💱 Aktiv", "list"), b("⏱ Müddət", "duration")],
+    [history, home],
   ];
 }
+function card(s, title) {
+  const side = s.direction === "AL" ? "🟢 ↑ AL" : "🔴 ↓ SAT";
+  return screen([
+    "<b>" + title + "</b>  ·  <code>#" + escapeText(s.number) + "</code>",
+    "",
+    "<b>" + escapeText(label(s.instrument)) + "</b>  ·  " + duration(s.duration),
+    "<blockquote><b>" + side + "</b>\n" +
+      clock(s.starts) + " → " + clock(s.ends) + "  ·  Bakı</blockquote>",
+    "<i>Məşq ssenarisi · İstiqamət model üzrə əvvəlcədən hesablanır.</i>",
+  ].join("\n"), ...signalButtons());
+}
 export function signalScreen(s) {
-  return screen(
-    [
-      "━━━━━━━━━━━━━━━━━━",
-      "📊 OTC SİQNALI",
-      "",
-      "💱 Aktiv: " + s.instrument.symbol,
-      s.direction === "AL" ? "🟢 İstiqamət: AL ↑" : "🔴 İstiqamət: SAT ↓",
-      "⏳ Müddət: " + duration(s.duration),
-      "🕒 Başlanğıc: " + clock(s.starts, true),
-      "🏁 Bitmə: " + clock(s.ends, true),
-      "🆔 Siqnal ID: #" + s.number,
-      "📌 Mənbə: Sintetik qiymətlər",
-      "━━━━━━━━━━━━━━━━━━",
-    ].join("\n"),
-    ...signalButtons(),
-  );
+  return card(s, "OTC siqnalı");
 }
 export function resultScreen(s) {
-  const ok = s.outcome === "ok";
-  return screen(
-    [
-      ok
-        ? "✅ İSTİQAMƏT TƏSDİQLƏNDİ"
-        : s.outcome === "miss"
-          ? "❌ İSTİQAMƏT TƏSDİQLƏNMƏDİ"
-          : "⚠️ TEXNİKİ XƏTA",
-      "💱 Aktiv: " + s.instrument.symbol,
-      (s.direction === "AL" ? "📈" : "📉") + " İstiqamət: " + s.direction,
-      "⏳ Müddət: " + duration(s.duration),
-      "📊 Nəticə: " +
-        (ok
-          ? "Sintetik qiymət gözlənilən istiqamətdə dəyişdi."
-          : s.outcome === "miss"
-            ? "Sintetik qiymətin dəyişimi gözləntiyə uyğun olmadı."
-            : "Ssenari yoxlanıla bilmədi."),
-      "🆔 Siqnal ID: #" + s.number,
-    ].join("\n"),
-    [history],
-    [home],
-  );
+  return card(s, s.outcome === "ok" ? "✓ Modelə uyğun gəldi"
+    : s.outcome === "miss" ? "Modelə uyğun gəlmədi" : "Nəticə hesablanmadı");
 }
 export async function route(q, input) {
   const { id, chat, name, message, callback, text = "" } = input;
@@ -148,16 +129,20 @@ export async function route(q, input) {
   if (action === "home") {
     Object.assign(s, { menu: "home", query: "", page: 0 });
     view = screen(
-      cfg.welcome,
-      [b("📊 Siqnal al", "list")],
-      [history],
-      [b("⚙️ Tənzimləmələr", "settings"), b("ℹ️ Məlumat", "info")],
+      "<b>⚡ OTC  ·  Məşq mərkəzi</b>\n\n" +
+        (/^👋 Xoş gəlmisiniz!\s+📊 OTC aktivləri üzrə (?:test siqnalları|sintetik siqnallar) əldə edə bilərsiniz\.\s+🟢 Sistem aktivdir\.$/u.test(cfg.welcome) ?
+          "Xoş gəlmisiniz! Aktiv və müddət seçərək ssenarini açın." : copy(cfg.welcome)),
+      [b("⚡ Siqnal seç", "list")],
+      ...(s.asset && s.seconds && cfg.durations.includes(s.seconds)
+        ? [[b("↻ Son seçimi təkrarla", "again")]] : []),
+      [history, b("⚙ Ayarlar", "settings")],
+      [b("ⓘ Necə işləyir?", "info")],
     );
   } else if (action === "info" || action === "test") {
     s.menu = "info";
     view = screen(
-      action === "test" ? "✅ Bot aktivdir." : cfg.info,
-      [back, home],
+      action === "test" ? "✅ Bot aktivdir." : "<b>OTC məşqi necə işləyir?</b>\n\n" + copy(cfg.info),
+      [home],
     );
   } else if (
     ["sub", "stop", "settings", "results:0", "results:1"].includes(action)
@@ -180,7 +165,7 @@ export async function route(q, input) {
       await q("select 1 from qt_tg_subscribers where chat_id=$1", chat)
     ).length;
     view = screen(
-      "⚙️ Tənzimləmələr\n\nBildirişlər: " +
+      "<b>⚙ Bildiriş ayarları</b>\n\nBildirişlər: " +
         (sub ? "aktiv" : "bağlı") +
         "\nSiqnal nəticələri: " +
         (user.results ? "aktiv" : "bağlı"),
@@ -194,7 +179,7 @@ export async function route(q, input) {
           ? b("Nəticələri söndür", "results:0")
           : b("Nəticələri aktiv et", "results:1"),
       ],
-      [back, home],
+      [home],
     );
   } else if (action === "search") {
     s.menu = "search";
@@ -224,16 +209,16 @@ export async function route(q, input) {
       page * 5,
     );
     view = screen(
-      "📜 Siqnal tarixçəsi\n\n" +
+      "<b>🗂 Məşq tarixçəsi</b>\n\n" +
         (rows
           .map(
             (x) =>
               "#" +
-              x.number +
+              escapeText(x.number) +
               " · " +
-              x.instrument.symbol +
+              escapeText(x.instrument.symbol) +
               " · " +
-              x.direction +
+              escapeText(x.direction) +
               " · " +
               duration(x.duration) +
               "\n" +
@@ -243,7 +228,7 @@ export async function route(q, input) {
           )
           .join("\n\n") || "Hələ siqnal yoxdur."),
       pager("h", page, total),
-      [back, home],
+      [home],
     );
   } else {
     const assets = (
@@ -260,16 +245,17 @@ export async function route(q, input) {
           home,
         ]);
       else {
+        if (s.asset !== asset.id) delete s.seconds;
         Object.assign(s, { menu: "duration", asset: asset.id });
         const rows = [];
-        for (let i = 0; i < cfg.durations.length; i += 2)
+        for (let i = 0; i < cfg.durations.length; i += 3)
           rows.push(
             cfg.durations
-              .slice(i, i + 2)
-              .map((n) => b(duration(n), "d:" + asset.key + ":" + n)),
+              .slice(i, i + 3)
+              .map((n) => b((s.seconds === n ? "↻ " : "") + duration(n), "d:" + asset.key + ":" + n)),
           );
         view = screen(
-          "⏳ Əməliyyat müddətini seçin.\n\n💱 Seçilmiş aktiv: " + asset.symbol,
+          "<b>②  Müddəti seçin</b>\n\n" + escapeText(label(asset)) + "  ·  Məşq",
           ...rows,
           [back, home],
         );
@@ -326,17 +312,20 @@ export async function route(q, input) {
           .replace(/[^a-z0-9əğıöşüç]/g, "")
           .includes((s.query || "").replace(/[^a-z0-9əğıöşüç]/g, "")),
       );
-      const total = Math.max(1, Math.ceil(matches.length / 5));
+      const total = Math.max(1, Math.ceil(matches.length / 10));
       const page = Math.min(
         total - 1,
         Math.max(0, parseInt(action.split(":")[1]) || 0),
       );
       Object.assign(s, { menu: "list", page });
       view = screen(
-        matches.length ? "📊 OTC aktivini seçin." : "Aktiv tapılmadı.",
-        ...matches
-          .slice(page * 5, page * 5 + 5)
-          .map((a) => [b(label(a), "a:" + a.key)]),
+        matches.length ? "<b>①  OTC aktivini seçin</b>\n" +
+          (s.query ? "Axtarış · " + escapeText(s.query) : "Məşq kataloqu") +
+          "  ·  " + matches.length + " aktiv" : "Aktiv tapılmadı. Başqa adla axtarın.",
+        ...Array.from({ length: 5 }, (_, row) => {
+          const start = page * 10 + row * 2;
+          return matches.slice(start, start + 2).map(a => b(label(a), "a:" + a.key));
+        }),
         pager("l", page, total),
         [b("🔎 Aktiv axtar", "search")],
         ...(s.query ? [[b("Bütün aktivlər", "list")]] : []),

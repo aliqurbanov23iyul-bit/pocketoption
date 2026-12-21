@@ -25,8 +25,10 @@ try {
   );
   const start = await call(null, "/start");
   assert.equal(keys(start).length, 4);
-  expect(start.view.text, "🟢 Sistem aktivdir.");
+  expect(start.view.text, "Məşq mərkəzi");
+  assert(!/sintetik/i.test(JSON.stringify([start.view, (await call("info")).view])));
   const list = await call("list");
+  assert.equal(keys(list).length, 15);
   assert.equal(list.view.reply_markup.inline_keyboard.length, 8);
   expect(keys(list)[0].text, "🇪🇺🇺🇸");
   const next = await call("l:1");
@@ -62,7 +64,7 @@ try {
     calls.every(([m, b]) => m === "editMessageText" && b.message_id === 32),
   );
   [10, 40, 70, 100].forEach((x, i) => expect(calls[i][1].text, x + "%"));
-  expect(calls[4][1].text, "OTC SİQNALI");
+  expect(calls[4][1].text, "OTC siqnalı");
   const [sig] = await sql(details);
   const { operate } = await import("./operations.mjs");
   await sql(
@@ -92,7 +94,7 @@ try {
   await runJob(scheduled[0], done);
   await runJob(scheduled[0], done);
   assert.equal(calls.length, 6);
-  expect(calls[5][1].text, "İSTİQAMƏT TƏSDİQLƏNDİ");
+  expect(calls[5][1].text, "Modelə uyğun gəldi");
   const again = await call("again");
   assert(again.job);
   await runJob(again.job, deps);
@@ -116,8 +118,8 @@ try {
   const users = Array.from({ length: 12 }, (_, i) => i + 100);
   await Promise.all(
     users.map(async (chat, i) => {
-      const list = await call("l:" + i, null, chat);
-      const dur = await call(keys(list)[0].callback_data, null, chat);
+      const list = await call("l:" + Math.floor(i / 10), null, chat);
+      const dur = await call(keys(list)[i % 10].callback_data, null, chat);
       const j = await call(keys(dur)[i % 8].callback_data, null, chat);
       await runJob(j.job, deps);
     }),
