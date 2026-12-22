@@ -69,6 +69,7 @@ export async function bot(t, action, a, b, c) {
       t.authorizedAccounts = t.authorizedAccounts.filter((x) => x.id !== a);
       break;
     case "sendTestSignal": {
+      check(process.env.TELEGRAM_PAUSED !== "1", "Bot müvəqqəti dayandırılıb", 503);
       check(
         t.connected && t.channelId,
         "Telegram bağlantısını və kanal ID-sini yoxlayın",

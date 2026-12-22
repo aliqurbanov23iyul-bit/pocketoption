@@ -10,6 +10,7 @@ export default async function handler(req,res){
  const u=await session(q,{token:hash(req.cookies?.['__Host-qt-admin']||''),ip:req.headers['x-real-ip']||'—'},true)
  check(u,'Giriş tələb olunur',401)
  const [tg]=await q("select data from qt_events where kind='telegram'")
+ check(process.env.TELEGRAM_PAUSED !== '1','Bot müvəqqəti dayandırılıb',503)
  check(tg?.data.connected&&process.env.TELEGRAM_BOT_TOKEN,'Bot bağlıdır')
  const added=await q('insert into qt_tg_batches(id,creator,body) values($1,$2,$3) on conflict do nothing returning id',id,u.name,text)
  if(added.length){

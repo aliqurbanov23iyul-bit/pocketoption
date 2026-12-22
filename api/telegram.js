@@ -9,6 +9,7 @@ export async function webhook(
   { send = telegram, enqueue = publish, transact = transaction } = {},
 ) {
   res.setHeader("Cache-Control", "no-store");
+  if (process.env.TELEGRAM_PAUSED === "1") return res.status(200).end();
   const key = Buffer.from(req.headers["x-telegram-bot-api-secret-token"] || "");
   const expected = Buffer.from(process.env.TELEGRAM_WEBHOOK_SECRET || "");
   if (
