@@ -74,7 +74,14 @@ export default function App() {
       previous: string | undefined,
       initial = true,
       timer: number;
+    let pending = false;
+    let delay = 2500;
+    function resume() {
+      clearTimeout(timer);
+      if (!document.hidden && !pending && live) void refresh();
+    }
     async function refresh() {
+      pending = true;
       try {
         const data = await adminApi.store.getAll();
         if (!live) return;
@@ -86,14 +93,20 @@ export default function App() {
         previous = first?.id;
         initial = false;
         setStore(data);
+        delay = 2500;
       } catch {
-        if (live) showToast("error", "Bağlantı xətası");
+        if (live && delay === 2500) showToast("error", "Bağlantı xətası");
+        delay = Math.min(delay * 2, 60000);
+      } finally {
+        pending = false;
+        if (live && !document.hidden) timer = window.setTimeout(resume, delay);
       }
-      if (live) timer = window.setTimeout(refresh, 2500);
     }
-    refresh();
+    document.addEventListener("visibilitychange", resume);
+    resume();
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", resume);
       clearTimeout(timer);
     };
   }, [session]);
