@@ -60,6 +60,11 @@ export function endpoint(route) {
         const code = /^[A-Z0-9_]{3,40}$/.test(e.code) ? e.code : e.name;
         console.error("QT request failed", route, stage, code, reason);
       }
+      if (e.code === "53000") {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ error: "Hesab xidməti müvəqqəti əlçatan deyil. Bir qədər sonra yenidən cəhd edin." }));
+        return;
+      }
       res.statusCode = e.status || 500;
       res.end(
         JSON.stringify({ error: e.status ? e.message : "Sorğu alınmadı" }),
