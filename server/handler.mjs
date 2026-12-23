@@ -6,13 +6,19 @@ export function endpoint(route) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", "application/json");
+    let stage = "migration";
     try {
+      const admin = route.startsWith("admin");
+      const key = admin ? "__Host-qt-admin" : "__Host-qt";
+      if (req.method === "GET" && route.endsWith("auth") && !req.cookies?.[key]) {
+        res.end(JSON.stringify({ user: null }));
+        return;
+      }
       await (ready ??= migrate().catch((e) => {
         ready = null;
         throw e;
       }));
-      const admin = route.startsWith("admin");
-      const key = admin ? "__Host-qt-admin" : "__Host-qt";
+      stage = "request";
       const r = {
         admin,
         key,
@@ -43,6 +49,17 @@ export function endpoint(route) {
         ),
       );
     } catch (e) {
+      if (!e.status) {
+        const message = String(e.message);
+        const reason = [
+          "compute time", "quota", "limit exceeded", "disabled", "suspended",
+          "password authentication failed", "timeout", "does not exist",
+          "too many connections", "certificate", "read only", "not active",
+          "endpoint is not found", "connection terminated", "cannot read properties",
+        ].find(part => message.toLowerCase().includes(part)) || "unknown";
+        const code = /^[A-Z0-9_]{3,40}$/.test(e.code) ? e.code : e.name;
+        console.error("QT request failed", route, stage, code, reason);
+      }
       res.statusCode = e.status || 500;
       res.end(
         JSON.stringify({ error: e.status ? e.message : "Sorğu alınmadı" }),
