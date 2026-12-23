@@ -52,7 +52,8 @@ export function endpoint(route) {
       if (!e.status) {
         const message = String(e.message);
         const reason = [
-          "compute time", "quota", "limit exceeded", "disabled", "suspended",
+          "data transfer", "network transfer", "egress", "compute time", "compute hours",
+          "compute quota", "compute", "storage", "disk space", "quota", "limit exceeded", "disabled", "suspended",
           "password authentication failed", "timeout", "does not exist",
           "too many connections", "certificate", "read only", "not active",
           "endpoint is not found", "connection terminated", "cannot read properties",
@@ -62,6 +63,7 @@ export function endpoint(route) {
       }
       if (e.code === "53000") {
         res.statusCode = 503;
+        res.setHeader("Retry-After", "60");
         res.end(JSON.stringify({ error: "Hesab xidməti müvəqqəti əlçatan deyil. Bir qədər sonra yenidən cəhd edin." }));
         return;
       }
