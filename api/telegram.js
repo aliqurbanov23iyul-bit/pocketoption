@@ -1,8 +1,20 @@
 import { timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/db.mjs";
 import { practice } from "../server/practice.mjs";
-import { route, screen, escapeText } from "../server/menu.mjs";
-import { telegram, publish, log, sendChart } from "../server/bot-jobs.mjs";
+import {
+  route,
+  screen,
+  escapeText,
+  signalScreen,
+  signalButtons,
+} from "../server/menu.mjs";
+import {
+  telegram,
+  publish,
+  log,
+  sendChart,
+  sendCard,
+} from "../server/bot-jobs.mjs";
 export async function webhook(
   req,
   res,
@@ -45,19 +57,26 @@ export async function webhook(
       callback: cb?.data,
       text: message?.text,
     };
-    const { job, view, limited, chart } = await transact((q) =>
+    const { job, view, limited, chart, photo, signal } = await transact((q) =>
       route(q, input),
     ).catch((error) => {
       if (error.code !== "53000") throw error;
       console.warn("Telegram: database quota exceeded, practice menu only");
-      return { view: practice(input), limited: true };
+      const fallback = practice(input);
+      return fallback.signal
+        ? { ...fallback, limited: true }
+        : { view: fallback, limited: true };
     });
     if (job) await enqueue(job);
+    if (photo) {
+      const caption = screen(signalScreen(photo).text, ...signalButtons());
+      await sendCard(send, chat, photo, caption);
+    }
     if (chart) {
       const caption = screen(
         "<b>📊 " +
           escapeText(chart.symbol) +
-          " · 5 dəqiqə</b>\nSimulyasiya · Son 5 dəqiqənin model qiymətləri. Real bazar məlumatı deyil.",
+          " · 5 dəqiqə</b>\nMəşq · Son 5 dəqiqənin model qiymətləri.",
         [
           { text: "⚡ Siqnal seç", callback_data: "list" },
           { text: "↻ Yenilə", callback_data: "chart" },
@@ -66,10 +85,16 @@ export async function webhook(
       );
       await sendChart(send, chat, chart, Date.now(), 300, caption);
     }
-    if (view) {
+    if (signal) await sendCard(send, chat, signal, view);
+    else if (view) {
       try {
         const edit =
-          cb && !m.photo && !(limited && /^p:\d+:\d+$/.test(cb.data));
+          cb &&
+          !m.photo &&
+          !m.animation &&
+          !m.video &&
+          !m.document &&
+          !(limited && /^p:\d+:\d+$/.test(cb.data));
         await send(edit ? "editMessageText" : "sendMessage", {
           chat_id: chat,
           ...(edit ? { message_id: m.message_id } : {}),

@@ -1,3 +1,4 @@
+import { botAssets } from "./pairs.mjs";
 import { market } from "./instruments.mjs";
 import { clock, details, duration, outcomeLabel } from "./scenario.mjs";
 const codes = {
@@ -27,57 +28,81 @@ function flag(s) {
 }
 export const label = (a) => {
   const [left, right] = a.symbol.replace(/ OTC$/i, "").split("/");
-  const icon =
-    ["Valyuta", "currencies"].includes(a.category)
-      ? flag(left) || flag(a.baseCountry)
-      : ["Kripto", "crypto"].includes(a.category)
-        ? "🪙"
-        : "📊";
+  const icon = ["Valyuta", "currencies"].includes(a.category)
+    ? flag(left) || flag(a.baseCountry)
+    : ["Kripto", "crypto"].includes(a.category)
+      ? "🪙"
+      : "📊";
   return (icon + flag(right || a.quoteCountry) + " " + a.symbol).trim();
 };
 const b = (text, callback_data) => ({ text, callback_data });
 const home = b("⌂ Əsas menyu", "home"),
   back = b("‹ Geri", "back"),
   history = b("🗂 Tarixçə", "h:0");
-export const escapeText = (value) => String(value ?? "")
-  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-export const copy = (text) => escapeText(text)
-  .replace(/sintetik qiymətlər/gi, "model qiymətləri")
-  .replace(/sintetik/gi, "məşq");
+export const escapeText = (value) =>
+  String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+export const copy = (text) =>
+  escapeText(text)
+    .replace(/sintetik qiymətlər/gi, "model qiymətləri")
+    .replace(/sintetik/gi, "məşq");
 export const screen = (text, ...rows) => ({
   text,
   parse_mode: "HTML",
-  reply_markup: { inline_keyboard: rows.filter(row => row.length) },
+  reply_markup: { inline_keyboard: rows.filter((row) => row.length) },
 });
-const pager = (key, page, total) => total < 2 ? [] : [
-  b("◀️", key + ":" + ((page + total - 1) % total)),
-  b(page + 1 + "/" + total, "noop"),
-  b("▶️", key + ":" + ((page + 1) % total)),
-];
-export function signalButtons() {
+const pager = (key, page, total) =>
+  total < 2
+    ? []
+    : [
+        b("◀️", key + ":" + ((page + total - 1) % total)),
+        b(page + 1 + "/" + total, "noop"),
+        b("▶️", key + ":" + ((page + 1) % total)),
+      ];
+export function signalButtons(number) {
   return [
     [b("↻ Yeni siqnal", "again"), b("📊 Qrafik", "chart")],
+    ...(number ? [[b("📷 Siqnalın fotosu", "photo:" + number)]] : []),
     [b("💱 Aktiv", "list"), b("⏱ Müddət", "duration")],
     [history, home],
   ];
 }
 function card(s, title) {
-  const side = s.direction === "AL" ? "🟢 ↑ AL" : "🔴 ↓ SAT";
-  return screen([
-    "<b>" + title + "</b>  ·  <code>#" + escapeText(s.number) + "</code>",
-    "",
-    "<b>" + escapeText(label(s.instrument)) + "</b>  ·  " + duration(s.duration),
-    "<blockquote><b>" + side + "</b>\n" +
-      clock(s.starts) + " → " + clock(s.ends) + "  ·  Bakı</blockquote>",
-    "<i>Məşq ssenarisi · İstiqamət model üzrə əvvəlcədən hesablanır.</i>",
-  ].join("\n"), ...signalButtons());
+  const side = s.direction === "AL" ? "🟢 ↗ ALIŞ" : "🔴 ↘ SATIŞ";
+  return screen(
+    [
+      "<b>" + escapeText(label(s.instrument)) + "   ·   " + side + "</b>",
+      "<blockquote><b>" +
+        title +
+        "</b>   ·   <code>#" +
+        escapeText(s.number) +
+        "</code>\n" +
+        "⏱ " +
+        duration(s.duration) +
+        "   ·   Bakı vaxtı\n<code>" +
+        clock(s.starts) +
+        "  →  " +
+        clock(s.ends) +
+        "</code></blockquote>",
+      "<i>Məşq · İstiqamət modeldə əvvəlcədən hesablanır.</i>",
+    ].join("\n"),
+    ...signalButtons(s.outcome ? null : s.number),
+  );
 }
 export function signalScreen(s) {
   return card(s, "OTC siqnalı");
 }
 export function resultScreen(s) {
-  return card(s, s.outcome === "ok" ? "✓ Modelə uyğun gəldi"
-    : s.outcome === "miss" ? "Modelə uyğun gəlmədi" : "Nəticə hesablanmadı");
+  return card(
+    s,
+    s.outcome === "ok"
+      ? "✓ Modelə uyğun gəldi"
+      : s.outcome === "miss"
+        ? "Modelə uyğun gəlmədi"
+        : "Nəticə hesablanmadı",
+  );
 }
 export async function route(q, input) {
   const { id, chat, name, message, callback, text = "" } = input;
@@ -120,12 +145,40 @@ export async function route(q, input) {
     await q("delete from qt_tg_subscribers where chat_id=$1", chat);
   if (!connected && action !== "stop")
     return { view: screen("Bot müvəqqəti dayandırılıb.", [home]) };
+  if (/^photo:\d{1,18}$/.test(action)) {
+    if (Number(s.lastPhoto) > Date.now() - 3000) return {};
+    const [photo] = await q(
+      details + "where s.chat=$1 and s.id=$2",
+      chat,
+      action.slice(6),
+    );
+    if (!photo || !botAssets([photo.instrument]).length)
+      return { view: screen("Bu məşq kartı əlçatan deyil.", [home]) };
+    await q(
+      "update qt_bot.telegram_sessions set state=state||$2::jsonb where chat=$1",
+      chat,
+      JSON.stringify({ lastPhoto: Date.now() }),
+    );
+    return { photo };
+  }
+  const catalog = async () =>
+    botAssets(
+      (await q("select seq,data from qt_bot.assets order by seq")).map((x) => ({
+        ...x.data,
+        key: String(x.seq),
+      })),
+    );
   if (action === "chart") {
     if (Number(s.lastChart) > Date.now() - 4000) return {};
-    const [row] = await q("select data from qt_bot.assets order by (id=$1) desc, seq limit 1", s.asset || "");
-    if (!row) return {view:screen("Məşq aktivi tapılmadı.",[home])};
-    await q("update qt_bot.telegram_sessions set state=state||$2::jsonb where chat=$1",chat,JSON.stringify({lastChart:Date.now()}));
-    return {chart:market(row.data)};
+    const available = await catalog();
+    const row = available.find((a) => a.id === s.asset) || available[0];
+    if (!row) return { view: screen("Məşq aktivi tapılmadı.", [home]) };
+    await q(
+      "update qt_bot.telegram_sessions set state=state||$2::jsonb where chat=$1",
+      chat,
+      JSON.stringify({ lastChart: Date.now() }),
+    );
+    return { chart: market(row) };
   }
   if (action === "back")
     action =
@@ -136,21 +189,31 @@ export async function route(q, input) {
           : "home";
   let view, job;
   if (action === "home") {
+    if (s.asset && !(await catalog()).some((a) => a.id === s.asset)) {
+      delete s.asset;
+      delete s.seconds;
+    }
     Object.assign(s, { menu: "home", query: "", page: 0 });
     view = screen(
-      "<b>⚡ OTC  ·  Məşq mərkəzi</b>\n\n" +
-        (/^👋 Xoş gəlmisiniz!\s+📊 OTC aktivləri üzrə (?:test siqnalları|sintetik siqnallar) əldə edə bilərsiniz\.\s+🟢 Sistem aktivdir\.$/u.test(cfg.welcome) ?
-          "Xoş gəlmisiniz! Aktiv və müddət seçərək ssenarini açın." : copy(cfg.welcome)),
+      "<b>◈  OXION   /   OTC</b>\n<i>Məşq mərkəzi · Model məlumatları</i>\n\n" +
+        (/^👋 Xoş gəlmisiniz!\s+📊 OTC aktivləri üzrə (?:test siqnalları|sintetik siqnallar) əldə edə bilərsiniz\.\s+🟢 Sistem aktivdir\.$/u.test(
+          cfg.welcome,
+        )
+          ? "Xoş gəlmisiniz! Aktiv və müddət seçin.\n\n<blockquote>🟢 ↗ <b>ALIŞ</b>   ·   Yuxarı istiqamət\n🔴 ↘ <b>SATIŞ</b>   ·   Aşağı istiqamət</blockquote>\nSiqnal kartını foto kimi də aça bilərsiniz."
+          : copy(cfg.welcome)),
       [b("⚡ Siqnal seç", "list"), b("📊 Qrafik", "chart")],
       ...(s.asset && s.seconds && cfg.durations.includes(s.seconds)
-        ? [[b("↻ Son seçimi təkrarla", "again")]] : []),
+        ? [[b("↻ Son seçimi təkrarla", "again")]]
+        : []),
       [history, b("⚙ Ayarlar", "settings")],
       [b("ⓘ Necə işləyir?", "info")],
     );
   } else if (action === "info" || action === "test") {
     s.menu = "info";
     view = screen(
-      action === "test" ? "✅ Bot aktivdir." : "<b>OTC məşqi necə işləyir?</b>\n\n" + copy(cfg.info),
+      action === "test"
+        ? "✅ Bot aktivdir."
+        : "<b>OTC məşqi necə işləyir?</b>\n\n" + copy(cfg.info),
       [home],
     );
   } else if (
@@ -178,11 +241,7 @@ export async function route(q, input) {
         (sub ? "aktiv" : "bağlı") +
         "\nSiqnal nəticələri: " +
         (user.results ? "aktiv" : "bağlı"),
-      [
-        sub
-          ? b("Abunəlikdən çıx", "stop")
-          : b("Bildirişlərə abunə ol", "sub"),
-      ],
+      [sub ? b("Abunəlikdən çıx", "stop") : b("Bildirişlərə abunə ol", "sub")],
       [
         user.results
           ? b("Nəticələri söndür", "results:0")
@@ -227,7 +286,7 @@ export async function route(q, input) {
               " · " +
               escapeText(x.instrument.symbol) +
               " · " +
-              escapeText(x.direction) +
+              (x.direction === "AL" ? "↗ ALIŞ" : "↘ SATIŞ") +
               " · " +
               duration(x.duration) +
               "\n" +
@@ -240,9 +299,7 @@ export async function route(q, input) {
       [home],
     );
   } else {
-    const assets = (
-      await q("select seq,data from qt_bot.assets order by seq")
-    ).map((x) => ({ ...x.data, key: String(x.seq) }));
+    const assets = await catalog();
     const pick = action.startsWith("a:");
     const asset = assets.find((a) =>
       pick ? a.key === action.slice(2) : a.id === s.asset,
@@ -261,10 +318,17 @@ export async function route(q, input) {
           rows.push(
             cfg.durations
               .slice(i, i + 3)
-              .map((n) => b((s.seconds === n ? "↻ " : "") + duration(n), "d:" + asset.key + ":" + n)),
+              .map((n) =>
+                b(
+                  (s.seconds === n ? "↻ " : "") + duration(n),
+                  "d:" + asset.key + ":" + n,
+                ),
+              ),
           );
         view = screen(
-          "<b>②  Müddəti seçin</b>\n\n" + escapeText(label(asset)) + "  ·  Məşq",
+          "<b>02   /   Müddəti seçin</b>\n\n<blockquote>" +
+            escapeText(label(asset)) +
+            "</blockquote>\n<i>Məşq  ·  Bakı vaxtı</i>",
           ...rows,
           [back, home],
         );
@@ -321,21 +385,18 @@ export async function route(q, input) {
           .replace(/[^a-z0-9əğıöşüç]/g, "")
           .includes((s.query || "").replace(/[^a-z0-9əğıöşüç]/g, "")),
       );
-      const total = Math.max(1, Math.ceil(matches.length / 10));
-      const page = Math.min(
-        total - 1,
-        Math.max(0, parseInt(action.split(":")[1]) || 0),
-      );
-      Object.assign(s, { menu: "list", page });
+      Object.assign(s, { menu: "list", page: 0 });
       view = screen(
-        matches.length ? "<b>①  OTC aktivini seçin</b>\n" +
-          (s.query ? "Axtarış · " + escapeText(s.query) : "Məşq kataloqu") +
-          "  ·  " + matches.length + " aktiv" : "Aktiv tapılmadı. Başqa adla axtarın.",
-        ...Array.from({ length: 5 }, (_, row) => {
-          const start = page * 10 + row * 2;
-          return matches.slice(start, start + 2).map(a => b(label(a), "a:" + a.key));
-        }),
-        pager("l", page, total),
+        matches.length
+          ? "<b>01   /   OTC cütünü seçin</b>\n" +
+              (s.query ? "Axtarış · " + escapeText(s.query) : "Məşq kataloqu") +
+              "  ·  " +
+              matches.length +
+              " aktiv"
+          : "Aktiv tapılmadı. Başqa adla axtarın.",
+        ...matches.map((a) => [
+          b(label(a) + (s.asset === a.id ? "  ✓" : ""), "a:" + a.key),
+        ]),
         [b("🔎 Aktiv axtar", "search")],
         ...(s.query ? [[b("Bütün aktivlər", "list")]] : []),
         [home],

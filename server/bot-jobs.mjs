@@ -1,8 +1,16 @@
-import { chartPhoto } from "./chart-photo.mjs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { clipName } from "./pairs.mjs";
 import { scheduler } from "node:timers/promises";
 import { createHmac } from "node:crypto";
 import { transaction } from "./db.mjs";
-import { createSignal, details, evaluate, duration } from "./scenario.mjs";
+import {
+  createSignal,
+  details,
+  evaluate,
+  duration,
+  clock,
+} from "./scenario.mjs";
 import {
   copy,
   escapeText,
@@ -25,11 +33,17 @@ export const log = (event, details) =>
 export async function telegram(method, body) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || process.env.QT_DB) throw Error("Telegram bağlıdır");
-  const upload = method === "sendPhoto";
+  const upload = method === "sendPhoto" || method === "editMessageMedia";
   const payload = upload ? new FormData() : JSON.stringify(body);
   if (upload) {
     for (const [key, value] of Object.entries(body)) {
-      if (key === "photo")
+      if (key === "clip")
+        payload.append(
+          key,
+          new Blob([value], { type: "video/mp4" }),
+          "oxion.mp4",
+        );
+      else if (key === "photo")
         payload.append(
           key,
           new Blob([value], { type: "image/png" }),
@@ -69,10 +83,75 @@ export async function telegram(method, body) {
     });
   }
 }
-export async function sendChart(send, chat, asset, end, seconds, view) {
+async function staticCard(s) {
+  const { signalFrame } = await import("./chart-photo.mjs");
+  return signalFrame(
+    s.instrument,
+    s.direction,
+    0,
+    clock(s.starts) + "  ·  Bakı  /  " + duration(s.duration),
+  ).toBuffer("image/png");
+}
+export async function sendCard(send, chat, s, view) {
   const { text, ...options } = view;
   try {
-    const photo = chartPhoto(asset, end, seconds);
+    return await send("sendPhoto", {
+      chat_id: chat,
+      caption: text,
+      photo: await staticCard(s),
+      ...options,
+    });
+  } catch (err) {
+    if (err.retry || err.message === "Telegram sendPhoto · 403") throw err;
+    return send("sendMessage", { chat_id: chat, ...view });
+  }
+}
+async function reveal(send, chat, message, s, edit) {
+  const view = signalScreen(s);
+  const { text, parse_mode, reply_markup } = view;
+  // Replace the progress message in place. Avoid duplicate cards on a queue retry.
+  for (const key of ["clip", "photo"]) {
+    try {
+      const bytes =
+        key === "clip"
+          ? await readFile(
+              join(
+                process.cwd(),
+                "server/clips",
+                clipName(s.instrument, s.direction),
+              ),
+            )
+          : await staticCard(s);
+      return await send("editMessageMedia", {
+        chat_id: chat,
+        message_id: message,
+        reply_markup,
+        media: {
+          type: key === "clip" ? "animation" : "photo",
+          media: "attach://" + key,
+          caption: text,
+          parse_mode,
+        },
+        [key]: bytes,
+      });
+    } catch (err) {
+      if (err.retry || err.message === "Telegram editMessageMedia · 403")
+        throw err;
+    }
+  }
+  return edit(view);
+}
+export async function sendChart(send, chat, asset, end, seconds, view, side) {
+  const { text, ...options } = view;
+  try {
+    const { chartPhoto } = await import("./chart-photo.mjs");
+    const photo = chartPhoto(
+      asset,
+      end,
+      seconds,
+      side,
+      side ? "result" : "chart",
+    );
     return await send("sendPhoto", {
       chat_id: chat,
       photo,
@@ -105,21 +184,32 @@ export async function publish(id) {
   }
 }
 export async function progress(p, edit, wait = (ms) => scheduler.wait(ms)) {
-  for (const n of [1, 4, 7, 10]) {
+  const titles = [
+    "Aktiv seçildi",
+    "Model qiymətləri oxunur",
+    "İstiqamət hesablanır",
+    "Kart hazırlanır",
+  ];
+  for (const [idx, n] of [1, 4, 7, 10].entries()) {
     const start = Date.now();
     await edit(
       screen(
-        "<b>③  Məşq hazırlanır</b>\n\n" +
-          escapeText(p.symbol) +
-          "  ·  " +
-          duration(p.seconds) +
-          "\n\n" +
-          "█".repeat(n) +
-          "░".repeat(10 - n) +
-          " " +
-          n * 10 +
-          "%" +
-          (n === 10 ? "\n\n" + copy(p.ready) : ""),
+        [
+          "<b>03   /   " + titles[idx] + "</b>",
+          "",
+          "<blockquote>" +
+            escapeText(p.symbol) +
+            "    ·    " +
+            duration(p.seconds) +
+            "\n" +
+            "<code>" +
+            "▰".repeat(n) +
+            "▱".repeat(10 - n) +
+            "  " +
+            n * 10 +
+            "%</code></blockquote>",
+          n === 10 ? copy(p.ready) : "<i>OXION   ·   Məşq rejimi</i>",
+        ].join("\n"),
       ),
     );
     await wait(Math.max(0, 1100 - (Date.now() - start)));
@@ -188,7 +278,8 @@ async function prepare(job, send, enqueue, wait, now) {
   }
   if (s) await enqueue("finish:" + s.number);
   if (await current(job)) {
-    await edit(s ? signalScreen(s) : fallback);
+    if (s) await reveal(send, job.chat, p.message, s, edit);
+    else await edit(fallback);
     await transaction((q) =>
       q(
         "update qt_bot.telegram_sessions set state=state||$2::jsonb where chat=$1 and state->>'job'=$3",
@@ -240,6 +331,7 @@ async function finish(job, send, now) {
         delivery.ends,
         delivery.duration,
         view,
+        delivery.direction,
       );
   }
 }

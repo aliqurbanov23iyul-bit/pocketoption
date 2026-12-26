@@ -1,3 +1,4 @@
+import { botAssets } from "./pairs.mjs";
 import { at } from "../src/data/sampleMarketData.ts";
 import { market } from "./instruments.mjs";
 export const times = [5, 15, 30, 60, 120, 180, 300, 600];
@@ -83,7 +84,12 @@ export async function createSignal(q, job, now) {
   const [{ settings }] = await q(
     "select settings from qt_bot.telegram_settings where id=1",
   );
-  if (!row || !settings.durations.includes(seconds)) return null;
+  if (
+    !row ||
+    !botAssets([row.data]).length ||
+    !settings.durations.includes(seconds)
+  )
+    return null;
   const p = plan(market(row.data), seconds, settings.directions, now);
   if (!p) return null;
   const [t] = await q(

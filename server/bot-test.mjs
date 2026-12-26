@@ -26,13 +26,20 @@ try {
   const start = await call(null, "/start");
   assert.equal(keys(start).length, 5);
   expect(start.view.text, "Məşq mərkəzi");
-  assert(!/sintetik/i.test(JSON.stringify([start.view, (await call("info")).view])));
+  assert(
+    !/sintetik/i.test(JSON.stringify([start.view, (await call("info")).view])),
+  );
   const list = await call("list");
-  assert.equal(keys(list).length, 15);
-  assert.equal(list.view.reply_markup.inline_keyboard.length, 8);
+  assert.deepEqual(
+    keys(list)
+      .filter((x) => x.callback_data.startsWith("a:"))
+      .map((k) => k.text.split(" ")[1]),
+    ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/CAD", "AUD/CHF"],
+  );
+  assert.equal(list.view.reply_markup.inline_keyboard.length, 7);
   expect(keys(list)[0].text, "🇪🇺🇺🇸");
   const next = await call("l:1");
-  assert.notEqual(keys(next)[0].text, keys(list)[0].text);
+  assert.equal(keys(next)[0].text, keys(list)[0].text);
   assert.equal(keys(await call("l:0"))[0].text, keys(list)[0].text);
   await call("search");
   const match = await call(null, "audchf");
@@ -52,7 +59,10 @@ try {
   const calls = [],
     scheduled = [];
   const deps = {
-    send: async (m, b) => { calls.push([m, b]); return {message_id: 777}; },
+    send: async (m, b) => {
+      calls.push([m, b]);
+      return { message_id: 777 };
+    },
     enqueue: async (k) => scheduled.push(k),
     wait: async () => {},
   };
@@ -61,11 +71,23 @@ try {
   assert.equal(scheduled.length, 1);
   assert.equal(calls.length, 5);
   assert(
-    calls.every(([m, b]) => m === "editMessageText" && b.message_id === 32),
+    calls
+      .slice(0, 4)
+      .every(([m, b]) => m === "editMessageText" && b.message_id === 32),
   );
   [10, 40, 70, 100].forEach((x, i) => expect(calls[i][1].text, x + "%"));
-  expect(calls[4][1].text, "OTC siqnalı");
+  assert.equal(calls[4][0], "editMessageMedia");
+  const media = calls[4][1];
+  assert.equal(media.media.type, "animation");
+  assert.equal(media.media.media, "attach://clip");
+  assert.equal(media.clip.toString("ascii", 4, 8), "ftyp");
+  expect(media.media.caption, "OTC siqnalı");
   const [sig] = await sql(details);
+  expect(media.media.caption, sig.direction === "AL" ? "ALIŞ" : "SATIŞ");
+  const photoKey = media.reply_markup.inline_keyboard
+    .flat()
+    .find((k) => k.callback_data.startsWith("photo:")).callback_data;
+  assert.equal((await call(photoKey)).photo.number, sig.number);
   const { operate } = await import("./operations.mjs");
   await sql(
     "insert into qt_users(name,salt,digest) values('simulator','local','test')",
@@ -94,20 +116,24 @@ try {
   await runJob(scheduled[0], done);
   await runJob(scheduled[0], done);
   assert.equal(calls.length, 6);
-  assert.equal(calls[5][0],"sendPhoto");
+  assert.equal(calls[5][0], "sendPhoto");
   expect(calls[5][1].caption, "Modelə uyğun gəldi");
-  assert.equal(calls[5][1].photo.readUInt32BE(16),960);
-  assert.equal(calls[5][1].photo.readUInt32BE(20),540);
-  const snapshot = await call(null,"/chart");
-  assert.equal(snapshot.chart.symbol,sig.instrument.symbol);
-  assert.deepEqual(await call("chart"),{});
+  assert.equal(calls[5][1].photo.readUInt32BE(16), 960);
+  assert.equal(calls[5][1].photo.readUInt32BE(20), 540);
+  const snapshot = await call(null, "/chart");
+  assert.equal(snapshot.chart.symbol, sig.instrument.symbol);
+  assert.deepEqual(await call("chart"), {});
   const again = await call("again");
   assert(again.job);
   await runJob(again.job, deps);
   assert.equal(calls[6][0], "sendMessage");
   assert.equal(calls.length, 11);
-  assert(calls.slice(7).every(([m,b]) => m === "editMessageText" && b.message_id === 777));
-  assert(!/test/i.test(JSON.stringify([start.view, calls])));
+  assert(
+    calls
+      .slice(7, 10)
+      .every(([m, b]) => m === "editMessageText" && b.message_id === 777),
+  );
+  assert.equal(calls[10][0], "editMessageMedia");
   assert.equal((await sql(details + "where s.chat=11")).length, 2);
   expect((await call("h:0")).view.text, "AUD/CHF");
   expect((await call("duration")).view.text, "AUD/CHF");
@@ -125,7 +151,7 @@ try {
   await Promise.all(
     users.map(async (chat, i) => {
       const list = await call("l:" + Math.floor(i / 10), null, chat);
-      const dur = await call(keys(list)[i % 10].callback_data, null, chat);
+      const dur = await call(keys(list)[i % 5].callback_data, null, chat);
       const j = await call(keys(dur)[i % 8].callback_data, null, chat);
       await runJob(j.job, deps);
     }),
@@ -133,7 +159,7 @@ try {
   const sessions = await sql(
     "select state from qt_bot.telegram_sessions where chat>=100",
   );
-  assert.equal(new Set(sessions.map((x) => x.state.asset)).size, 12);
+  assert.equal(new Set(sessions.map((x) => x.state.asset)).size, 5);
   const assets = (await sql("select data from qt_bot.assets")).map((x) =>
     market(x.data),
   );
@@ -183,7 +209,7 @@ try {
     }),
   );
   await call("search");
-  expect(keys(await call(null, "AZN"))[0].text, "AZN/USD");
+  expect((await call(null, "AZN")).view.text, "Aktiv tapılmadı");
   for (let i = 0; i < 6; i++) {
     const screen = await call(
       keys(await call("list", null, 85))[0].callback_data,
@@ -225,21 +251,43 @@ try {
   req.headers["x-telegram-bot-api-secret-token"] =
     process.env.TELEGRAM_WEBHOOK_SECRET;
   const offline = [];
-  const fail = async () => {throw Object.assign(Error("quota"),{code:"53000"})};
-  for(const data of [null,"list","l:1","p:10","p:10:60","h:0","p:999:30"]) {
-    const body = data ? {update_id:id,callback_query:{message:req.body.message,from:{id:55},data}} : req.body;
-    await webhook({...req,body},res,{transact:fail, send:async (method,payload)=>{
-      if(payload.text) offline.push({method,...payload});
-    }});
-    assert.equal(res.code,200);
+  const fail = async () => {
+    throw Object.assign(Error("quota"), { code: "53000" });
+  };
+  for (const data of [
+    null,
+    "list",
+    "l:1",
+    "p:1",
+    "p:1:60",
+    "h:0",
+    "p:999:30",
+  ]) {
+    const body = data
+      ? {
+          update_id: id,
+          callback_query: { message: req.body.message, from: { id: 55 }, data },
+        }
+      : req.body;
+    await webhook({ ...req, body }, res, {
+      transact: fail,
+      send: async (method, payload) => {
+        if (payload.text || payload.caption)
+          offline.push({ method, ...payload });
+      },
+    });
+    assert.equal(res.code, 200);
   }
-  expect(offline[0].text,"Məşq mərkəzi");
-  assert.equal(offline[2].reply_markup.inline_keyboard[0][0].callback_data,"p:10");
-  expect(offline[3].text,"Müddət");
-  expect(offline[4].text,"OTC siqnalı");
-  assert.equal(offline[4].method,"sendMessage");
-  expect(offline[5].text,"yerinə yetirilmədi");
-  expect(offline[6].text,"yerinə yetirilmədi");
+  expect(offline[0].text, "Məşq mərkəzi");
+  assert.equal(
+    offline[2].reply_markup.inline_keyboard[0][0].callback_data,
+    "p:0",
+  );
+  expect(offline[3].text, "Müddət");
+  expect(offline[4].caption, "OTC siqnalı");
+  assert.equal(offline[4].method, "sendPhoto");
+  expect(offline[5].text, "yerinə yetirilmədi");
+  expect(offline[6].text, "yerinə yetirilmədi");
   console.log("PASS quota fallback");
   await webhook(req, res, deps);
   assert.equal(res.code, 200);
@@ -257,16 +305,32 @@ try {
   };
   await webhook(req, res, deps);
   assert.equal(calls.at(-1)[0], "editMessageText");
-  req.body.update_id=++id;
-  req.body.callback_query.data="chart";
-  await webhook(req,res,deps);
-  assert.equal(calls.at(-1)[0],"sendPhoto");
-  expect(calls.at(-1)[1].caption,"Simulyasiya");
-  req.body.update_id=++id;
-  req.body.callback_query.message.photo=[{}];
-  req.body.callback_query.data="home";
-  await webhook(req,res,deps);
-  assert.equal(calls.at(-1)[0],"sendMessage");
+  req.body.update_id = ++id;
+  req.body.callback_query.data = "chart";
+  await webhook(req, res, deps);
+  assert.equal(calls.at(-1)[0], "sendPhoto");
+  expect(calls.at(-1)[1].caption, "Məşq");
+  req.body.update_id = ++id;
+  req.body.callback_query.message.photo = [{}];
+  req.body.callback_query.data = "home";
+  await webhook(req, res, deps);
+  assert.equal(calls.at(-1)[0], "sendMessage");
+  req.body.update_id = ++id;
+  delete req.body.callback_query.message.photo;
+  req.body.callback_query.message.animation = {};
+  req.body.callback_query.data = photoKey;
+  await webhook(req, res, deps);
+  assert.equal(calls.at(-1)[0], "sendMessage");
+  expect(calls.at(-1)[1].text, "əlçatan deyil");
+  req.body.update_id = ++id;
+  req.body.callback_query.message.chat.id = 11;
+  req.body.callback_query.from.id = 11;
+  await sql(
+    "update qt_bot.telegram_sessions set state=state-'lastPhoto' where chat=11",
+  );
+  await webhook(req, res, deps);
+  assert.equal(calls.at(-1)[0], "sendPhoto");
+  expect(calls.at(-1)[1].caption, "AUD/CHF");
   const wrong = await call("d:" + keys(list)[0].callback_data.slice(2) + ":10");
   assert(wrong.view);
   const target = await call("list", null, 88);

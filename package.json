@@ -21,6 +21,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@fontsource/noto-sans": "^5.2.0",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@napi-rs/canvas": "1.2.1",
     "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.1.0",
     "@vercel/queue": "^0.12.0",

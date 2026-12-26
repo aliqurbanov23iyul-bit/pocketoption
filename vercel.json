@@ -11,7 +11,7 @@
   ],
   "functions": {
     "api/qt-jobs.js": {
-      "includeFiles": "{server/migrations/*.sql,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}",
+      "includeFiles": "{server/clips/*.mp4,server/migrations/*.sql,node_modules/@fontsource/noto-sans/files/noto-sans-latin*-600-normal.woff,node_modules/@fontsource/noto-sans/files/noto-sans-latin*-800-normal.woff,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}",
       "maxDuration": 60,
       "experimentalTriggers": [
         {
@@ -21,7 +21,7 @@
       ]
     },
     "api/*.js": {
-      "includeFiles": "{server/migrations/*.sql,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}"
+      "includeFiles": "{server/migrations/*.sql,node_modules/@fontsource/noto-sans/files/noto-sans-latin*-600-normal.woff,node_modules/@fontsource/noto-sans/files/noto-sans-latin*-800-normal.woff,src/data/sampleAssets.ts,src/data/sampleMarketData.ts,src/components/account/catalog.ts}"
     }
   }
 }
