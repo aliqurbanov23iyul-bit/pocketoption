@@ -27,7 +27,6 @@ const LEFT_NAV_ITEMS: NavItemConfig[] = [
     id: "activities",
     label: "Fəaliyyətlər",
     icon: "navigation/activities",
-    badgeType: "bell",
   },
   {
     id: "chat",
@@ -81,7 +80,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <div className="relative flex items-center justify-center">
                 <AppIcon
                   name={item.icon}
-                  size={24}
+                  size={22}
                   color={isActive ? "#FFFFFF" : "currentColor"}
                 />
                 {item.badgeType === "bell" && (
@@ -108,36 +107,24 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           );
         })}
 
-        {collapsed ? (
-          <div className="rail-links">
-            {(
-              [
-                ["Yeni il 2027", "activities"],
-                ["Promo", "market"],
-                ["Söhbət", "chat"],
-                ["Hədiyyələr", "activities"],
-              ] as const
-            ).map(([label, id]) => (
-              <button
-                key={label}
-                title={label}
-                aria-label={label}
-                onClick={() => onSelectSection(id)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="po-cards">
+        <div className={collapsed ? "rail-links" : "po-cards"}>
+          {(
+            [
+              ["Yeni il 2027", "activities"],
+              ["Promo", "market"],
+              ["Pocket Friends", "chat"],
+              ["Gündəlik bonus", "activities"],
+            ] as const
+          ).map(([label, id]) => (
             <button
-              aria-label="Yeni il 2027"
-              onClick={() => onSelectSection("activities")}
+              key={label}
+              type="button"
+              title={label}
+              aria-label={label}
+              onClick={() => onSelectSection(id)}
             />
-            <button
-              aria-label="Promo"
-              onClick={() => onSelectSection("market")}
-            />
-          </div>
-        )}
+          ))}
+        </div>
       </nav>
 
       {/* Bottom Collapse Toggle */}

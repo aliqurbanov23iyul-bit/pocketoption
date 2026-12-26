@@ -44,6 +44,14 @@ test("computePriceRange computes padded min/max and exact high/low", () => {
   assert.ok(range.maxPrice > 112);
 });
 
+test("a tighter chart margin still includes off-range trade prices", () => {
+  const range = computePriceRange(sampleBars, [95, 115], 0.07);
+  assert.equal(range.minPrice, 93.6);
+  assert.equal(range.maxPrice, 116.4);
+  assert.equal(range.highPrice, 112);
+  assert.equal(range.lowPrice, 98);
+});
+
 test("toHeikinAshi transforms OHLC bars accurately", () => {
   const ha = toHeikinAshi(sampleBars);
   assert.equal(ha.length, sampleBars.length);

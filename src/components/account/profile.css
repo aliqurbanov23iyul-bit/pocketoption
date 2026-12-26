@@ -235,12 +235,6 @@
     padding: 17px;
   }
 }
-@media (min-width: 1680px) and (min-height: 830px) {
-  dialog.pm {
-    zoom: 0.8;
-    height: 100dvh;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .pr *,
   .pm * {

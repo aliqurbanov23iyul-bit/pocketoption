@@ -35,6 +35,7 @@ export function yToPrice(y: number, bounds: ChartBounds): number {
 export function computePriceRange(
   bars: OHLCBar[],
   extraPrices: number[] = [],
+  marginRatio = 0.16,
 ): { minPrice: number; maxPrice: number; highPrice: number; lowPrice: number } {
   if (bars.length === 0) {
     return { minPrice: 0, maxPrice: 1, highPrice: 1, lowPrice: 0 };
@@ -54,7 +55,7 @@ export function computePriceRange(
     }
   }
   const span = Math.max(1e-6, maxAll - minAll);
-  const margin = span * 0.16;
+  const margin = span * marginRatio;
   return {
     minPrice: minAll - margin,
     maxPrice: maxAll + margin,

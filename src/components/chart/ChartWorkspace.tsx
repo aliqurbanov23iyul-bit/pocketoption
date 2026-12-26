@@ -167,8 +167,10 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
   const [size, setSize] = useState({ width: 900, height: 520 });
 
   const [rangeOpen, setRangeOpen] = useState(false);
-  const anchor = 0.69;
-  const initialCount: number = chartType === "line" ? 207 : 124;
+  // The minute view shows 21 candles and leaves ten minutes ahead of the price.
+  const minuteCandles = chartType === "candles" && timeframe === "M1";
+  const anchor = chartType === "candles" ? 21 / 31 : 0.69;
+  const initialCount: number = minuteCandles ? 21 : chartType === "line" ? 207 : 124;
   const pendingCount = useRef<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(initialCount);
   const targetZoom = useRef(initialCount),
@@ -286,17 +288,24 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
           ...activeTrades.map((t) => t.entryPrice),
           ...closingBadges.map((t) => t.entryPrice),
         ];
-    const range = computePriceRange(displayBars, extraPrices);
+    const wideCandles = minuteCandles && size.width > 680;
+    const range = computePriceRange(
+      displayBars,
+      extraPrices,
+      wideCandles ? 0.07 : undefined,
+    );
+    // Keep the partly visible candle on the left aligned during animated zoom.
+    const firstCenter = wideCandles ? 0.14 : 0.82;
     return {
       width: size.width,
       height: size.height - subpaneHeight,
       padLeft:
         ((size.width - 63) *
           anchor *
-          (visibleCount - Math.ceil(visibleCount) + 0.82)) /
-        (visibleCount - 0.18),
+          (visibleCount - Math.ceil(visibleCount) + firstCenter)) /
+        (visibleCount - 1 + firstCenter),
       padRight: 63,
-      padTop: size.width < 500 ? 82 : 65,
+      padTop: size.width < 500 ? 82 : wideCandles ? 52 : 65,
       padBottom: 20,
       minPrice: range.minPrice,
       maxPrice: range.maxPrice,
@@ -311,6 +320,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
     closingBadges,
     visibleCount,
     anchor,
+    minuteCandles,
   ]);
 
   const priceAnchorX = (bounds.width - bounds.padRight) * anchor;
@@ -354,7 +364,11 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
       (priceAnchorX - bounds.padLeft) / Math.max(1, displayBars.length - 1);
 
     // 1. Grid lines
-    const ticks = generatePriceGridTicks(bounds.minPrice, bounds.maxPrice, 5);
+    const ticks = generatePriceGridTicks(
+      bounds.minPrice,
+      bounds.maxPrice,
+      minuteCandles ? 3 : 5,
+    );
     ctx.font = '11px "Noto Sans", Arial, sans-serif';
     ctx.textBaseline = "middle";
 
@@ -365,7 +379,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
         const y = Math.round(priceToY(t, bounds)) + 0.5;
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(bounds.width - bounds.padRight + 6, y);
+        ctx.lineTo(bounds.width, y);
         ctx.stroke();
       }
     }
@@ -390,7 +404,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
 
     // Time labels along bottom
     ctx.textAlign = "center";
-    const timeY = bounds.height - 12;
+    const timeY = bounds.height - 9;
     const every =
       [
         1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400,
@@ -398,7 +412,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
       ].find(
         (n) =>
           n >= interval &&
-          (n / interval) * stepX >= (interval === 60 ? 48 : 75),
+          (n / interval) * stepX >= 75,
       ) || interval * 60;
     const first = displayBars[0].time;
     for (
@@ -758,12 +772,12 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, currentY);
-    ctx.lineTo(bounds.width - bounds.padRight, currentY);
+    ctx.lineTo(bounds.width - 50, currentY);
     ctx.stroke();
 
     const pillW = 56;
-    const pillH = 22;
-    const pillX = bounds.width - bounds.padRight + 4;
+    const pillH = 24;
+    const pillX = bounds.width - bounds.padRight + 5;
     const pillY = Math.max(
       12,
       Math.min(bounds.height - 34, currentY - pillH / 2),
@@ -952,6 +966,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
     currentPrice,
     asset.decimals,
     expiryX,
+    minuteCandles,
     priceAnchorX,
     activeTrades,
     crosshair,
@@ -1071,7 +1086,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
       <svg
         aria-hidden="true"
         className="absolute inset-0 w-full h-full pointer-events-none"
-        viewBox="0 0 1507 801"
+        viewBox={size.width > 680 ? "26 -35 1509 864" : "0 0 1507 801"}
         preserveAspectRatio="xMidYMid slice"
       >
         <defs>
@@ -1087,6 +1102,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
           </linearGradient>
           <filter
             id="summit-blend"
+            colorInterpolationFilters="sRGB"
             x="-20%"
             y="-30%"
             width="140%"
@@ -1096,9 +1112,13 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
           </filter>
         </defs>
         <use href="#summit-photo" />
-        {/* Keep the reference at native scale behind the interactive controls. */}
+        {/* Extend the ridge across the right margin and blend the sky under the toolbar. */}
+        <use href="#summit-photo" transform="translate(3014 0) scale(-1 1)" />
+        {size.width > 680 && (
+          <rect x="0" y="-36" width="1536" height="40" fill="#1f2336" />
+        )}
         <path
-          d="M8 7H508V88H193V121H8Z"
+          d="M0 -3H508V88H193V121H0Z"
           fill="url(#summit-sky)"
           filter="url(#summit-blend)"
         />
@@ -1226,12 +1246,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
           <div className="leading-tight hidden sm:block">
             <div className="text-[11px] text-[#8EA5C0]">Bitmə vaxtı</div>
             <div className="text-[11px] text-[#8EA5C0]/80 tabular-nums">
-              {expiryClockLabel} {chartType !== "line" && " · "}{" "}
-              {chartType !== "line" &&
-                formatShortCountdown(
-                  (interval - (((marketOrigin() + nowMs) / 1000) % interval)) *
-                    1000,
-                )}
+              {expiryClockLabel}
             </div>
           </div>
         </div>
@@ -1312,7 +1327,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
         );
       })}
 
-      {/* Floating Top-Left Chart Toolbar (20px left, 22px top) */}
+      {/* Floating chart toolbar */}
       <div className="absolute top-3 left-3 lg:top-[22px] lg:left-[22px] z-30 flex flex-col items-start gap-2">
         <div className="chart-tools flex flex-wrap items-center gap-1.5">
           {/* Asset Switcher */}
@@ -1483,6 +1498,16 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    zoom(visibleCount > 90 ? Math.min(initialCount, 60) : 224);
+                    setMoreMenuOpen(false);
+                  }}
+                  className="w-full py-1.5 rounded bg-[#1E2335] hover:bg-[#2A3144] text-white text-center font-medium"
+                >
+                  Sürətli böyütmə
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     shift(0);
                     zoom(initialCount);
                     setMoreMenuOpen(false);
@@ -1498,22 +1523,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
 
         <div className="quick-tools">
           <button
-            title="Sürətli böyütmə"
-            onClick={() => zoom(visibleCount > 90 ? 60 : 224)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-            >
-              <path d="M14 2 3 14h8l-1 8 11-13h-9z" />
-            </svg>
-          </button>
-          <button
+            aria-label="Avtomatik sürüşdürmə"
             title="Avtomatik sürüşdürmə"
             aria-pressed={settings.autoScroll}
             onClick={() => {
@@ -1635,7 +1645,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
 
       {/* Bottom-Left Timeframe Pill & Zoom Controls */}
       <div
-        className="zoom-tools absolute left-3 lg:left-[20px] z-20 flex items-center gap-2"
+        className="zoom-tools absolute left-3 lg:left-[23px] z-20 flex items-center gap-2"
         style={{ bottom: subpaneHeight + 28 }}
       >
         {rangeOpen && (

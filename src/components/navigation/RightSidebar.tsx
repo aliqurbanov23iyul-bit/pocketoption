@@ -3,8 +3,6 @@ import type { RightDrawerSection } from "../../types/trading";
 import { AppIcon } from "../common/AppIcon";
 
 interface RightSidebarProps {
-  classic: boolean;
-  toggleMode: () => void;
   activeDrawer: RightDrawerSection | null;
   openTradesCount: number;
   collapsed: boolean;
@@ -28,8 +26,6 @@ const RIGHT_ITEMS: Array<{
 ];
 
 export const RightSidebar: React.FC<RightSidebarProps> = ({
-  classic,
-  toggleMode,
   activeDrawer,
   openTradesCount,
   collapsed,
@@ -48,24 +44,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
       }`}
     >
       <div className="flex flex-col items-center gap-1 pt-2 px-1.5">
-        <button
-          className="classic"
-          title="Xətt və şam qrafikləri arasında keçid"
-          onClick={toggleMode}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-          >
-            <rect x="1" y="1" width="18" height="18" rx="6" />
-            <path d="M7 8l3-3 3 3M7 12l3 3 3-3" />
-          </svg>
-          <span>{classic ? "Classic mode" : "Şam rejimi"}</span>
-        </button>
         {RIGHT_ITEMS.map((item) => {
           const isActive = activeDrawer === item.id;
           return (
@@ -85,7 +63,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
               <div className="relative flex items-center justify-center">
                 <AppIcon
                   name={item.icon}
-                  size={24}
+                  size={22}
                   color={isActive ? "#FFFFFF" : "currentColor"}
                 />
                 {item.id === "trades" && openTradesCount > 0 && (
@@ -112,7 +90,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
           title="Qısayollar"
           className="w-full py-2.5 px-1 rounded-lg flex flex-col items-center justify-center gap-1 text-[#8EA5C0] hover:text-white hover:bg-[#2A3144]/50 transition-colors duration-150"
         >
-          <AppIcon name="navigation/hotkeys" size={24} />
+          <AppIcon name="navigation/hotkeys" size={22} />
           {!collapsed && (
             <span className="text-[11px] leading-[15px] font-medium truncate max-w-full">
               Qısayollar
@@ -132,7 +110,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
               : "text-[#8EA5C0] hover:text-white hover:bg-[#2A3144]/50"
           }`}
         >
-          <AppIcon name="navigation/fullscreen" size={20} />
+          <AppIcon name="navigation/fullscreen" size={21} />
           {!collapsed && (
             <span className="text-[11px] leading-[15px] font-medium truncate max-w-full">
               Tam ekran

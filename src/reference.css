@@ -1,6 +1,5 @@
 /* Local image sprites, native screenshot 1861 × 883 at 125%. */
 .po-logo,
-.po-cards button,
 .gift-banner i,
 header [data-photo] {
   background-image: url(/assets/images/local-reference.webp);
@@ -28,48 +27,32 @@ header [data-photo] > * {
 .po-cards {
   display: grid;
   gap: 10px;
-  padding: 6px 0;
-  margin: auto;
+  padding: 4px 0 6px;
 }
 .po-cards button {
   width: 70px;
   height: 78px;
   border-radius: 8px;
-  background-position: -10.4px -484px;
+  background: url(/assets/images/sidebar-cards.webp) no-repeat;
 }
-.po-cards button + button {
-  background-position: -10.4px -572px;
+.po-cards button:nth-child(2) {
+  background-position-y: -88px;
+}
+.po-cards button:nth-child(3) {
+  height: 81px;
+  background-position-y: -176px;
+}
+.po-cards button:nth-child(4) {
+  height: 80px;
+  background-position-y: -267px;
 }
 .po-cards button:hover,
 .gift-banner:hover {
   filter: brightness(1.14);
 }
-.classic {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 52px;
-  align-content: center;
-  gap: 3px;
-  border-radius: 11px;
-  font-size: 10px;
-  background:
-    radial-gradient(ellipse at top, #4c962eaa, transparent 53%),
-    radial-gradient(ellipse at bottom, #d1302e99, transparent 50%), #161927;
-  border: 1px solid #488570;
-  border-bottom-color: #a9504e;
-}
-.classic > span:first-child {
-  border: 1.5px solid white;
-  border-radius: 5px;
-  height: 19px !important;
-  width: 19px !important;
-}
-.classic:hover {
-  filter: brightness(1.3);
-}
 .quick-tools {
   position: absolute;
+  left: 1px;
   top: 76px;
   display: grid;
   gap: 8px;
@@ -89,12 +72,15 @@ header [data-photo] > * {
 .expiry-caption {
   flex-direction: column;
   top: 0;
-  gap: 6px;
+  gap: 8px;
 }
 .expiry-caption > div:first-child {
   background: white;
-  width: 17px;
+  width: 16px;
   height: 10px;
+  border: 0;
+  border-radius: 0;
+  opacity: 0.8;
   clip-path: polygon(0 0, 100% 0, 80% 50%, 100% 100%, 0 100%);
   margin-left: -4px;
 }
@@ -115,7 +101,8 @@ header [data-photo] > * {
 }
 @media (min-width: 1024px) {
   header {
-    padding-inline: 18px !important;
+    padding-inline: 19px 18px !important;
+    padding-bottom: 2px;
   }
   header > div:first-child {
     gap: 18px;
@@ -129,48 +116,44 @@ header [data-photo] > * {
     color: #586781;
   }
   header > div:first-child > button svg {
-    transform: scale(1.35);
+    transform: scale(1.15);
   }
   header > div:last-child {
     gap: 12px;
   }
+  header [data-qt-wallet] {
+    margin-bottom: 3px;
+  }
 
-  [data-testid="account-selector-btn"] {
-    background: transparent;
-    min-width: 98px;
-    border-radius: 8px;
-  }
-  [data-testid="account-selector-btn"] > div > div:first-child {
-    font-size: 11px;
-  }
-  [data-testid="virtual-balance"] {
-    font-size: 18px;
-    font-weight: 400;
-  }
   header button:has(> span):not([data-photo]).hidden.md\:inline-flex {
     background: linear-gradient(105deg, #086c39, #094c43);
     border-color: #047352;
     height: 42px;
-    width: 167px;
+    width: 168px;
     justify-content: center;
     border-radius: 8px;
   }
+  [aria-label="Əsas naviqasiya"]:not([data-rail]) nav {
+    padding-left: 7px;
+    padding-right: 5px;
+  }
   [aria-label="Əsas naviqasiya"] nav {
     gap: 6px;
-    padding-top: 7px;
+    padding-top: 6px;
+    scrollbar-width: none;
   }
   [aria-label="Əsas naviqasiya"] nav > button {
     height: 53px;
     flex-shrink: 0;
-    gap: 3px;
+    gap: 4px;
     padding: 4px;
   }
   [aria-label="Əsas naviqasiya"] nav > button[aria-current] {
     background: #262b3f;
   }
   [aria-label="Əsas naviqasiya"] nav > button > div > span.absolute {
-    right: -20px;
-    top: -5px;
+    right: -27px;
+    top: -7px;
     background: #036fa9;
     border: 1px solid #399aca;
   }
@@ -179,57 +162,80 @@ header [data-photo] > * {
     padding: 0;
   }
   [aria-label="Sağ panel naviqasiyası"] > div:first-child {
-    padding-top: 7px;
-    gap: 5px;
+    padding: 7px 4px 0 5px;
+    gap: 6px;
   }
-  [aria-label="Sağ panel naviqasiyası"]
-    > div:first-child
-    > button:not(.classic) {
+  [aria-label="Sağ panel naviqasiyası"] > div:first-child > button {
     height: 60px;
     font-weight: 400;
   }
   [aria-label="Sağ panel naviqasiyası"] button > span {
     font-size: 12px;
   }
-  [aria-label="Sağ panel naviqasiyası"] .classic > span {
-    font-size: 10px;
-  }
   [aria-label="Ticarət idarəetmə paneli"] {
     background: #21283a;
+    gap: 10px;
+  }
+  [aria-label="Ticarət idarəetmə paneli"] > div:first-child {
+    row-gap: 10px;
+  }
+  @media (hover: hover) {
+    :not(:hover) > .ticket-info:not(:focus-visible, [aria-expanded="true"]) {
+      opacity: 0;
+    }
   }
   [aria-label="Ticarət idarəetmə paneli"] .h-10 {
+    padding-inline: 8px;
     background: #1f2333;
     border-color: #2b3143;
   }
   [aria-label="Ticarət idarəetmə paneli"] .h-12 {
     justify-content: start;
-    padding-left: 10px;
-    gap: 14px;
+    padding-left: 12px;
   }
   [aria-label="Ticarət idarəetmə paneli"] > div:last-child {
     display: none;
   }
   [aria-label="Ticarət idarəetmə paneli"] > div:nth-child(2) > div:last-child {
     border-style: dashed;
-    color: #81bf80;
+    padding-block: 5px 1px;
+    background-color: #1f2333;
+  }
+  [aria-label="Ticarət idarəetmə paneli"] > div:nth-child(2) > div:last-child > div {
+    color: #70c275;
+    line-height: 18px;
+    margin: 0;
   }
   .chart-tools {
     gap: 5px;
+    margin-left: 1px;
   }
   .chart-tools > button:first-child {
     height: 34px;
     gap: 6px;
+    font-size: 14px;
   }
   .chart-tools > button:first-child span {
     font-size: 14px;
-    font-weight: 600;
   }
   .chart-tools > button:first-child img {
     width: 20px;
     height: 20px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #fff;
   }
-  .chart-tools + div + div {
+  .chart-tools > button:first-child img + img {
+    margin-left: -6px;
+  }
+  .chart-tools > button:first-child > span:last-child {
+    width: 9px !important;
+    height: 5px !important;
+    background-color: #fff;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .quick-tools + div {
     margin-top: 8px;
+    margin-left: 1px;
     font-size: 12px;
   }
   [data-testid="chart-workspace"] button[aria-label="Qrafiki uzaqlaşdır"],
@@ -288,13 +294,6 @@ header [data-photo] > * {
     display: none;
   }
 }
-@media (min-width: 1680px) and (min-height: 830px) {
-  [data-machine-state] {
-    zoom: 1.25;
-    height: 80dvh !important;
-    min-height: 80dvh !important;
-  }
-}
 @media (max-width: 740px) {
   .po-logo {
     width: 51px;
@@ -336,7 +335,7 @@ header [data-photo] > * {
 @media (min-width: 1024px) {
   [aria-label="Sağ panel naviqasiyası"] {
     border: 0;
-    width: 87px;
+    width: 88px;
   }
   [aria-label="Sağ panel naviqasiyası"]:has(
     button[aria-label="Sağ menyunu genişləndir"]
@@ -352,35 +351,24 @@ header [data-photo] > * {
   }
   [aria-label="Sağ panel naviqasiyası"] > div:last-child {
     border: 0;
-    padding-bottom: 2px;
+    padding: 6px 5px 3px 6px;
+    gap: 9px;
   }
-  .chart-tools {
-    margin-left: 2px;
-    margin-top: 1px;
-    gap: 4px;
-  }
-  .chart-tools > button:first-child {
-    padding-inline: 10px;
+  .zoom-tools > button {
+    min-width: 79px;
     font-size: 14px;
-    gap: 6px;
-  }
-  .chart-tools > button:first-child span {
-    font-weight: 500;
-  }
-  .po-cards {
-    padding-top: 3px;
+    padding-inline: 12px 8px;
+    align-self: end;
+    border-color: #424d60;
   }
   [aria-label="Ticarət idarəetmə paneli"] .h-12 {
     color: #ffffffdc;
     font-size: 14px;
-    gap: 12px;
+    gap: 14px;
+    letter-spacing: normal;
   }
   [aria-label="Ticarət idarəetmə paneli"] .h-12 svg {
-    opacity: 0.83;
-  }
-  [data-testid="account-selector-btn"] {
-    min-width: 103px;
-    padding-inline: 10px;
+    opacity: 0.65;
   }
 }
 @media (max-width: 395px) {
@@ -482,8 +470,7 @@ header [data-photo] > * {
     background-color: transparent;
   }
   header button[data-wallet][data-wallet] {
-    width: 167.2px;
-    background-position: -366.4px -19.2px !important;
+    background-position: -365.4px -19.2px !important;
   }
   header [data-wallet] > * {
     opacity: 0;
@@ -492,13 +479,10 @@ header [data-photo] > * {
   header [data-photo]:hover {
     filter: brightness(1.12);
   }
-  header [data-testid="account-selector-btn"] {
-    min-width: 98.4px;
-    padding-inline: 14px 27px;
-    height: 41.6px;
-  }
   header .qt-caption {
     left: 10px;
+    right: 8px;
+    justify-content: space-between;
   }
   header .notif-slot {
     left: 300px;
@@ -533,19 +517,10 @@ header [data-photo] > * {
     padding: 7px 0;
     gap: 6px;
   }
-  aside[data-rail="Right"] > div:first-child > button:not(.classic) {
+  aside[data-rail="Right"] > div:first-child > button {
     height: 44.4px;
     width: 38px;
     padding: 0;
-  }
-  aside[data-rail="Right"] .classic {
-    width: 37px;
-    height: 37px;
-    gap: 0;
-    flex: none;
-  }
-  aside[data-rail="Right"] .classic span {
-    display: none;
   }
   aside[data-rail="Right"] > div:last-child {
     padding: 0 0 4px;

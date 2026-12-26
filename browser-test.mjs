@@ -22,6 +22,8 @@ try {
     [768, 1024],
     [1024, 768],
     [1275, 686],
+    [1680, 830],
+    [1911, 944],
     [1920, 1080],
     [1366, 768],
   ]) {
@@ -41,6 +43,17 @@ try {
           .map((e) => e.innerText),
       ]),
     );
+    if (width >= 1024) {
+      const header = await p.locator("header").boundingBox();
+      assert.equal(header.height, 58);
+      for (const name of ["buy-btn", "sell-btn"]) {
+        const box = await id(name).boundingBox();
+        assert.equal(box.width, 140);
+        assert.equal(box.height, 48);
+      }
+      assert.equal(await p.locator(".po-cards button").count(), 4);
+      assert.equal((await id("chart-workspace").boundingBox()).width, width - 362);
+    }
     if ([375, 1366].includes(width))
       await p.screenshot({ path: "view" + width + ".png" });
   }
@@ -53,8 +66,8 @@ try {
   console.log("7 left menus");
   for (let i = 0; i < 5; i++) {
     await p
-      .locator('[aria-label="Sağ panel naviqasiyası"] button')
-      .nth(i + 1)
+      .locator('[aria-label="Sağ panel naviqasiyası"] button[aria-expanded]')
+      .nth(i)
       .click();
     if (i === 4) {
       await text("Alış planla");

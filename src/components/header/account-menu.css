@@ -24,9 +24,9 @@
 .qt-menu summary:hover,.qt-menu button:hover {background-color:#314560}
 @media(max-width:720px){.qt-menu{position:fixed;top:58px;right:10px;width:min(326px,calc(100vw - 20px));padding:12px;font-size:15px}.qt-actions{gap:6px}.qt-actions button{width:40px}}
 
-header button[data-qt-wallet]{min-width:118px;height:49px;padding:7px 32px 3px 15px;background:#1d2130;border:1px solid #373e50;border-radius:9px}
-header button[data-qt-wallet] .qt-caption{font-size:12px;line-height:14px;top:-6px;color:#99b3cc}
-header button[data-qt-wallet] [data-testid=virtual-balance]{font-size:19px;font-weight:500;line-height:24px}
+header button[data-qt-wallet]{min-width:118px;height:42px;padding:3px 27px 3px 15px;background:#1d2130;border:1px solid #292f40;border-radius:8px}
+header button[data-qt-wallet] .qt-caption{font-size:11px;line-height:13px;top:-6px;color:#99b3cc}
+header button[data-qt-wallet] [data-testid=virtual-balance]{font-size:18px;font-weight:400;line-height:22px}
 header .qt-test-label{font-size:9px;letter-spacing:.04em;color:#9cc2df;position:absolute;bottom:2px;right:8px}
 header .qt-mode{font-style:normal;font-size:11px;color:#a3c2dc}
 header .qt-menu{padding:20px;gap:10px;border-radius:14px;top:calc(100% + 9px);width:min(350px,calc(100vw - 20px))}
