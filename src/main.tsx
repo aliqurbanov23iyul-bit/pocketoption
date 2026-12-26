@@ -18,7 +18,7 @@ async function request(body?: object) {
       : { cache: "no-store" },
   );
   const data = await r.json();
-  if (!r.ok) throw Error(data.error);
+  if (!r.ok) throw Object.assign(Error(data.error), { status: r.status });
   return data;
 }
 export async function logout() {
@@ -155,11 +155,13 @@ async function boot() {
   const { default: App } = await import("./App");
   root.render(<Terminal App={App} />);
 }
-boot().catch(() =>
+boot().catch((error) =>
   root.render(
     <main className="qtgate">
       <section>
-        Bağlantı alınmadı.
+        {error?.status === 503
+          ? "Hesab xidməti müvəqqəti əlçatan deyil. Bir dəqiqə sonra yenidən yoxlayın."
+          : "Bağlantı alınmadı."}
         <button onClick={() => location.reload()}>Yenidən yoxla</button>
       </section>
     </main>,

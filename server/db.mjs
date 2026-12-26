@@ -3,21 +3,21 @@ import fs from "node:fs";
 import { randomBytes, scrypt, createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { SAMPLE_ASSETS } from "../src/data/sampleAssets.ts";
-if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
-const url = process.env.QT_DB
-  ? null
-  : (
-      process.env.DATABASE_URL || process.env.DATABASE_URL_DATABASE_URL
-    )?.replace("sslmode=require", "sslmode=verify-full");
-const local = !url;
+import { databaseConfig } from "./database-config.mjs";
+if (!process.env.VERCEL && !process.env.VERCEL_ENV && fs.existsSync(".env.local"))
+  process.loadEnvFile(".env.local");
+const { url, provider } = databaseConfig(process.env);
+const local = provider === "local";
+const supabase = provider === "supabase";
+const target = local ? "PostgreSQL · Lokal" : supabase ? "Supabase PostgreSQL" : "Neon PostgreSQL";
 if (local) delete process.env.TELEGRAM_BOT_TOKEN;
-if (local && !process.env.QT_DB) throw Error("DATABASE_URL required");
 const embedded = local ? import('@electric-sql/pglite').then(({PGlite})=>new PGlite(process.env.QT_DB)) : null;
 export const db = local ? {
  transaction: async fn=>(await embedded).transaction(fn),
  close: async ()=>(await embedded).close()
 } : new pg.Pool({
       connectionString: url,
+      ...(supabase ? { max: 3, idleTimeoutMillis: 10000 } : {}),
       enableChannelBinding: true,
       connectionTimeoutMillis: 10000,
     });
@@ -48,6 +48,8 @@ export async function transaction(fn) {
   const c = await db.connect();
   try {
     await c.query("BEGIN");
+    // A transaction pooler can assign a different session on every BEGIN.
+    if (supabase) await c.query("SET LOCAL search_path TO qt_app");
     const result = await wrap(c);
     await c.query("COMMIT");
     return result;
@@ -89,6 +91,27 @@ export const audit = (q, actor, category, targetId, action, details) =>
   });
 export async function migrate() {
   await transaction(async (q) => {
+    if (supabase) {
+      const [state] = await q(`
+        SELECT to_regnamespace('qt_app') IS NOT NULL AS app,
+               to_regnamespace('qt_bot') IS NOT NULL AS bot,
+               to_regclass('qt_app.qt_simulator_v1') IS NOT NULL AS owned
+      `);
+      if (!state.app && !state.bot) {
+        await q("CREATE SCHEMA qt_app");
+        await q("CREATE SCHEMA qt_bot");
+        await q("REVOKE ALL ON SCHEMA qt_app, qt_bot FROM PUBLIC");
+        for (const role of ["anon", "authenticated"]) {
+          if ((await q("SELECT 1 FROM pg_roles WHERE rolname=$1", role)).length)
+            await q("REVOKE ALL ON SCHEMA qt_app, qt_bot FROM " + role);
+        }
+        await q("CREATE TABLE qt_app.qt_simulator_v1 (version int PRIMARY KEY)");
+        await q("INSERT INTO qt_app.qt_simulator_v1 VALUES (1)");
+      } else if (!state.app || !state.bot || !state.owned ||
+                 !(await q("SELECT 1 FROM qt_app.qt_simulator_v1 WHERE version=1")).length) {
+        throw Error("Refusing to initialize over existing schemas");
+      }
+    }
     await q(
       "create table if not exists qt_migrations(version text primary key, applied timestamptz default now())",
     );
@@ -129,7 +152,7 @@ export async function migrate() {
           id: "main",
           simulationModeLabel: "QT · Simulyasiya",
           apiBaseUrl: "/api",
-          neonDatabaseTarget: local ? "PostgreSQL · Lokal" : "Neon PostgreSQL",
+          neonDatabaseTarget: target,
           soundNotificationsEnabled: true,
           requireConfirmationModals: true,
           sessionTimeoutMinutes: 480,
@@ -154,10 +177,12 @@ export async function migrate() {
       }
       await q("insert into qt_migrations(version) values($1)", file);
     }
-    if ((await q("select count(*) as n from qt_wallets"))[0].n == 0)
+    // New Supabase wallets are created during registration. Keep the legacy
+    // backfill out of the hosted initialization and verification path.
+    if (!supabase && (await q("select count(*) as n from qt_wallets"))[0].n == 0)
       await q(
         "insert into qt_wallets(id) select public_id from qt_users on conflict do nothing",
       );
   });
-  console.log(local ? "PostgreSQL local" : "Neon PostgreSQL");
+  console.log(target);
 }

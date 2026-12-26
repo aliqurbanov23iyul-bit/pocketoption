@@ -1,4 +1,4 @@
-import {db,transaction,check,hash,audit} from '../server/db.mjs'
+import {transaction,check,hash,audit} from '../server/db.mjs'
 import {session} from '../server/auth.mjs'
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
@@ -20,7 +20,7 @@ export default async function handler(req,res){
  return q("update qt_tg_delivery set state='sending' where batch=$1 and chat_id in (select chat_id from qt_tg_delivery where batch=$1 and state='pending' limit 10) returning chat_id",id)
  })
  for(const x of rows){
- const [current]= (await db.query("select 1 from qt_tg_delivery where batch=$1 and chat_id=$2 and state='sending'",[id,x.chat_id])).rows
+ const [current]=await transaction(q=>q("select 1 from qt_tg_delivery where batch=$1 and chat_id=$2 and state='sending'",id,x.chat_id))
  if(!current)continue
  let sent=false
  try{

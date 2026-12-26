@@ -35,7 +35,7 @@ export function sync(op?: string, payload?: object) {
     );
     if (res.status === 401) location.reload();
     const data = await res.json();
-    if (!res.ok) throw Error(data.error);
+    if (!res.ok) throw Object.assign(Error(data.error), { status: res.status });
     syncMarket(data.serverTime-performance.timeOrigin-(before+performance.now())/2);snapshot = data;
     window.dispatchEvent(new Event("qt-sync"));
     return snapshot;
