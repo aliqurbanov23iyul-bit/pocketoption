@@ -1,8 +1,15 @@
+import { chartPhoto } from "./chart-photo.mjs";
 import { scheduler } from "node:timers/promises";
 import { createHmac } from "node:crypto";
 import { transaction } from "./db.mjs";
 import { createSignal, details, evaluate, duration } from "./scenario.mjs";
-import { copy, escapeText, signalScreen, resultScreen, screen } from "./menu.mjs";
+import {
+  copy,
+  escapeText,
+  signalScreen,
+  resultScreen,
+  screen,
+} from "./menu.mjs";
 export const signature = (id) =>
   createHmac("sha256", process.env.TELEGRAM_WEBHOOK_SECRET)
     .update("job:" + id)
@@ -18,14 +25,31 @@ export const log = (event, details) =>
 export async function telegram(method, body) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || process.env.QT_DB) throw Error("Telegram bağlıdır");
+  const upload = method === "sendPhoto";
+  const payload = upload ? new FormData() : JSON.stringify(body);
+  if (upload) {
+    for (const [key, value] of Object.entries(body)) {
+      if (key === "photo")
+        payload.append(
+          key,
+          new Blob([value], { type: "image/png" }),
+          "qt-chart.png",
+        );
+      else
+        payload.append(
+          key,
+          typeof value === "object" ? JSON.stringify(value) : String(value),
+        );
+    }
+  }
   for (let k = 0; k < 2; k++) {
     let data;
     try {
       data = await (
         await fetch("https://api.telegram.org/bot" + token + "/" + method, {
           method: "POST",
-          body: JSON.stringify(body),
-          headers: { "Content-Type": "application/json" },
+          body: payload,
+          headers: upload ? {} : { "Content-Type": "application/json" },
           signal: AbortSignal.timeout(7500),
         })
       ).json();
@@ -43,6 +67,21 @@ export async function telegram(method, body) {
       retry,
       permanent: [400, 403].includes(data.error_code),
     });
+  }
+}
+export async function sendChart(send, chat, asset, end, seconds, view) {
+  const { text, ...options } = view;
+  try {
+    const photo = chartPhoto(asset, end, seconds);
+    return await send("sendPhoto", {
+      chat_id: chat,
+      photo,
+      caption: text,
+      ...options,
+    });
+  } catch (err) {
+    if (err.retry || err.message === "Telegram sendPhoto · 403") throw err;
+    return send("sendMessage", { chat_id: chat, ...view });
   }
 }
 export async function publish(id) {
@@ -71,7 +110,10 @@ export async function progress(p, edit, wait = (ms) => scheduler.wait(ms)) {
     await edit(
       screen(
         "<b>③  Məşq hazırlanır</b>\n\n" +
-          escapeText(p.symbol) + "  ·  " + duration(p.seconds) + "\n\n" +
+          escapeText(p.symbol) +
+          "  ·  " +
+          duration(p.seconds) +
+          "\n\n" +
           "█".repeat(n) +
           "░".repeat(10 - n) +
           " " +
@@ -103,10 +145,13 @@ async function prepare(job, send, enqueue, wait, now) {
       const sent = await send("sendMessage", { chat_id: job.chat, ...view });
       if (!sent?.message_id) throw Error("Mesaj ID-si alınmadı");
       p.message = sent.message_id;
-      await transaction(q => q(
-        "update qt_bot.jobs set payload=$2::jsonb where id=$1",
-        job.id, JSON.stringify(p)
-      ));
+      await transaction((q) =>
+        q(
+          "update qt_bot.jobs set payload=$2::jsonb where id=$1",
+          job.id,
+          JSON.stringify(p),
+        ),
+      );
       return;
     }
     return send("editMessageText", {
@@ -183,8 +228,20 @@ async function finish(job, send, now) {
     );
     return enabled?.results ? s : null;
   });
-  if (delivery)
-    await send("sendMessage", { chat_id: job.chat, ...resultScreen(delivery) });
+  if (delivery) {
+    const view = resultScreen(delivery);
+    if (delivery.outcome === "error")
+      await send("sendMessage", { chat_id: job.chat, ...view });
+    else
+      await sendChart(
+        send,
+        job.chat,
+        delivery.instrument,
+        delivery.ends,
+        delivery.duration,
+        view,
+      );
+  }
 }
 export async function runJob(
   id,

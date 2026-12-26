@@ -24,7 +24,7 @@ try {
     "update qt_events set data=jsonb_set(data,'{connected}','true') where kind='telegram'",
   );
   const start = await call(null, "/start");
-  assert.equal(keys(start).length, 4);
+  assert.equal(keys(start).length, 5);
   expect(start.view.text, "Məşq mərkəzi");
   assert(!/sintetik/i.test(JSON.stringify([start.view, (await call("info")).view])));
   const list = await call("list");
@@ -94,7 +94,13 @@ try {
   await runJob(scheduled[0], done);
   await runJob(scheduled[0], done);
   assert.equal(calls.length, 6);
-  expect(calls[5][1].text, "Modelə uyğun gəldi");
+  assert.equal(calls[5][0],"sendPhoto");
+  expect(calls[5][1].caption, "Modelə uyğun gəldi");
+  assert.equal(calls[5][1].photo.readUInt32BE(16),960);
+  assert.equal(calls[5][1].photo.readUInt32BE(20),540);
+  const snapshot = await call(null,"/chart");
+  assert.equal(snapshot.chart.symbol,sig.instrument.symbol);
+  assert.deepEqual(await call("chart"),{});
   const again = await call("again");
   assert(again.job);
   await runJob(again.job, deps);
@@ -251,6 +257,16 @@ try {
   };
   await webhook(req, res, deps);
   assert.equal(calls.at(-1)[0], "editMessageText");
+  req.body.update_id=++id;
+  req.body.callback_query.data="chart";
+  await webhook(req,res,deps);
+  assert.equal(calls.at(-1)[0],"sendPhoto");
+  expect(calls.at(-1)[1].caption,"Simulyasiya");
+  req.body.update_id=++id;
+  req.body.callback_query.message.photo=[{}];
+  req.body.callback_query.data="home";
+  await webhook(req,res,deps);
+  assert.equal(calls.at(-1)[0],"sendMessage");
   const wrong = await call("d:" + keys(list)[0].callback_data.slice(2) + ":10");
   assert(wrong.view);
   const target = await call("list", null, 88);

@@ -1,3 +1,4 @@
+import { market } from "./instruments.mjs";
 import { clock, details, duration, outcomeLabel } from "./scenario.mjs";
 const codes = {
   EUR: "EU",
@@ -55,7 +56,7 @@ const pager = (key, page, total) => total < 2 ? [] : [
 ];
 export function signalButtons() {
   return [
-    [b("↻ Yeni siqnal", "again")],
+    [b("↻ Yeni siqnal", "again"), b("📊 Qrafik", "chart")],
     [b("💱 Aktiv", "list"), b("⏱ Müddət", "duration")],
     [history, home],
   ];
@@ -110,6 +111,7 @@ export async function route(q, input) {
         "/stop": "stop",
         "/status": "settings",
         "/signals": "list",
+        "/chart": "chart",
         "/history": "h:0",
       }[cmd]) ||
     (s.menu === "search" ? "query" : "home");
@@ -118,6 +120,13 @@ export async function route(q, input) {
     await q("delete from qt_tg_subscribers where chat_id=$1", chat);
   if (!connected && action !== "stop")
     return { view: screen("Bot müvəqqəti dayandırılıb.", [home]) };
+  if (action === "chart") {
+    if (Number(s.lastChart) > Date.now() - 4000) return {};
+    const [row] = await q("select data from qt_bot.assets order by (id=$1) desc, seq limit 1", s.asset || "");
+    if (!row) return {view:screen("Məşq aktivi tapılmadı.",[home])};
+    await q("update qt_bot.telegram_sessions set state=state||$2::jsonb where chat=$1",chat,JSON.stringify({lastChart:Date.now()}));
+    return {chart:market(row.data)};
+  }
   if (action === "back")
     action =
       s.menu === "duration"
@@ -132,7 +141,7 @@ export async function route(q, input) {
       "<b>⚡ OTC  ·  Məşq mərkəzi</b>\n\n" +
         (/^👋 Xoş gəlmisiniz!\s+📊 OTC aktivləri üzrə (?:test siqnalları|sintetik siqnallar) əldə edə bilərsiniz\.\s+🟢 Sistem aktivdir\.$/u.test(cfg.welcome) ?
           "Xoş gəlmisiniz! Aktiv və müddət seçərək ssenarini açın." : copy(cfg.welcome)),
-      [b("⚡ Siqnal seç", "list")],
+      [b("⚡ Siqnal seç", "list"), b("📊 Qrafik", "chart")],
       ...(s.asset && s.seconds && cfg.durations.includes(s.seconds)
         ? [[b("↻ Son seçimi təkrarla", "again")]] : []),
       [history, b("⚙ Ayarlar", "settings")],

@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/db.mjs";
 import { practice } from "../server/practice.mjs";
-import { route } from "../server/menu.mjs";
-import { telegram, publish, log } from "../server/bot-jobs.mjs";
+import { route, screen, escapeText } from "../server/menu.mjs";
+import { telegram, publish, log, sendChart } from "../server/bot-jobs.mjs";
 export async function webhook(
   req,
   res,
@@ -38,18 +38,38 @@ export async function webhook(
     );
   try {
     const input = {
-      id, chat, name: String(from.username || from.first_name || "").slice(0,80),
-      message: m.message_id, callback: cb?.data, text: message?.text,
+      id,
+      chat,
+      name: String(from.username || from.first_name || "").slice(0, 80),
+      message: m.message_id,
+      callback: cb?.data,
+      text: message?.text,
     };
-    const {job, view, limited} = await transact(q => route(q, input)).catch(error => {
-      if(error.code !== "53000") throw error;
+    const { job, view, limited, chart } = await transact((q) =>
+      route(q, input),
+    ).catch((error) => {
+      if (error.code !== "53000") throw error;
       console.warn("Telegram: database quota exceeded, practice menu only");
-      return {view: practice(input), limited: true};
+      return { view: practice(input), limited: true };
     });
     if (job) await enqueue(job);
+    if (chart) {
+      const caption = screen(
+        "<b>📊 " +
+          escapeText(chart.symbol) +
+          " · 5 dəqiqə</b>\nSimulyasiya · Son 5 dəqiqənin model qiymətləri. Real bazar məlumatı deyil.",
+        [
+          { text: "⚡ Siqnal seç", callback_data: "list" },
+          { text: "↻ Yenilə", callback_data: "chart" },
+        ],
+        [{ text: "⌂ Əsas menyu", callback_data: "home" }],
+      );
+      await sendChart(send, chat, chart, Date.now(), 300, caption);
+    }
     if (view) {
       try {
-        const edit = cb && !(limited && /^p:\d+:\d+$/.test(cb.data));
+        const edit =
+          cb && !m.photo && !(limited && /^p:\d+:\d+$/.test(cb.data));
         await send(edit ? "editMessageText" : "sendMessage", {
           chat_id: chat,
           ...(edit ? { message_id: m.message_id } : {}),

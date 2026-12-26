@@ -11,7 +11,7 @@
     "admin:create": "node server/create.mjs",
     "local": "npm run build && npm start",
     "dev": "npm run local",
-    "build": "vite build",
+    "build": "vite build && node server/activate-telegram.mjs",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test src/utils/*.test.ts",

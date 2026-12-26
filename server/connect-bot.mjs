@@ -41,6 +41,7 @@ await post("setWebhook", {
 const commands = [
   ["start", "Ana səhifə"],
   ["signals", "Siqnal al"],
+  ["chart", "Məşq qrafikini şəkil kimi al"],
   ["history", "Siqnal tarixçəsi"],
   ["status", "Tənzimləmələr"],
   ["help", "Məlumat"],
