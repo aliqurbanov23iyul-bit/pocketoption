@@ -34,7 +34,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,16,19,0.7)]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -42,7 +42,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({
       <div
         role="dialog"
         aria-label="Klaviatura qısayolları"
-        className="animate-modal-in w-full max-w-[440px] bg-[#262C41] border border-[#8EA5C0]/25 rounded-xl shadow-2xl overflow-hidden"
+        className="animate-modal-in w-full max-w-[400px] max-h-full bg-[#23283B] border border-[#8EA5C0]/25 rounded-[20px] shadow-2xl overflow-y-auto"
       >
         <div className="h-11 px-4 bg-[#2A3144] border-b border-[#8EA5C0]/15 flex items-center justify-between">
           <div className="flex items-center gap-2">

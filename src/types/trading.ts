@@ -150,13 +150,14 @@ export interface ChartDrawing {
 
 export interface ChartSettings {
   showGrid: boolean;
+  snapGrid?: boolean;
   showArea: boolean;
   showTimer: boolean;
   autoScroll: boolean;
   showSentiment: boolean;
   bullColor: string;
   bearColor: string;
-  layoutMode: "1x1" | "2v" | "2h" | "2x2";
+  layoutMode: "1x1" | "2v" | "2h" | "2x2" | "3top" | "3bottom" | "3left" | "3right" | "3v" | "4top" | "4bottom" | "4left" | "4right";
 }
 
 export interface AppNotification {

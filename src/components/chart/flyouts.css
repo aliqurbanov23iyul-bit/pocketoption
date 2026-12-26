@@ -1,0 +1,445 @@
+.chart-flyout {
+  --panel: 440px;
+  background: #0f10134a;
+}
+.fly-assets {
+  --panel: 577px;
+}
+.fly-studies {
+  --panel: 570px;
+}
+.fly-draw {
+  --panel: 264px;
+}
+.chart-flyout > [role="dialog"] {
+  max-width: var(--panel);
+  max-height: 100%;
+  border-radius: 12px;
+  background: #262c41;
+  border: 1px solid #8ea5c026;
+  box-shadow: 0 6px 22px #080c1838;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #43516a transparent;
+}
+.fly-assets > [role="dialog"] {
+  height: 520px;
+}
+.fly-assets [aria-pressed] {
+  border-radius: 4px;
+  background: #1d2130;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.fly-assets [aria-pressed="true"] {
+  background: #314463;
+  border-color: #3099f5;
+  color: white;
+}
+.fly-assets [aria-pressed]:hover,
+.asset-line:hover,
+.study-row:hover,
+.fly-draw .grid button:hover {
+  background: #3099f53d;
+  color: white;
+}
+.fly-assets input {
+  height: 30px;
+  background: #1d2130;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.fly-assets .asset-line[aria-current="true"] {
+  background: #2b476f;
+  color: white;
+}
+.fly-assets .asset-line[aria-current="true"] button div div {
+  color: white;
+}
+.fly-assets .asset-line {
+  border-radius: 4px;
+  color: #9cb1c9;
+}
+.fly-types [role="dialog"] {
+  padding: 16px;
+  min-height: min(262px, 100%);
+}
+.fly-types .grid-cols-2 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.fly-types .grid button {
+  background: #293145;
+  color: #d6dfeb;
+  border: 0;
+  border-radius: 4px;
+  transition: background 0.3s;
+}
+.fly-types .grid button:hover,
+.fly-types .grid button[aria-pressed="true"] {
+  background: #364059;
+  color: white;
+}
+.fly-types .grid-cols-2 button {
+  height: 95px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+  font-size: clamp(10px, 2.6vw, 13px);
+  gap: 6px;
+}
+.fly-types .grid-cols-7 {
+  gap: 8px;
+}
+.fly-types .grid-cols-7 button {
+  height: 34px;
+  font-size: 13px;
+}
+.fly-types label:has(input[type="checkbox"]) {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 24px;
+  font-size: 13px;
+}
+.fly-types input[type="checkbox"] {
+  appearance: none;
+  width: 36px;
+  height: 14px;
+  border-radius: 10px;
+  background: #34465e;
+  cursor: pointer;
+}
+.fly-types input[type="checkbox"]:before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #8297af;
+  transform: translateY(-3px);
+  transition:
+    transform 0.28s,
+    background 0.28s;
+}
+.fly-types input:checked {
+  background: #426187;
+}
+.fly-types input:checked:before {
+  transform: translate(16px, -3px);
+  background: #6aa2e2;
+  box-shadow: 0 0 12px #3099f550;
+}
+.fly-draw .grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.fly-draw .grid button {
+  border: 0;
+  border-radius: 4px;
+  height: 34px;
+  font-size: 14px;
+  padding-inline: 6px;
+}
+.fly-draw [role="dialog"] > div:nth-child(3) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.study-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px;
+}
+.study-row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  color: #a8bad1;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.study-row button:first-child {
+  color: #f6af33;
+  width: 27px;
+  flex: none;
+  font-size: 17px;
+}
+.study-row button:last-child {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  text-align: left;
+}
+.study-row small {
+  font-size: 9px;
+  white-space: nowrap;
+  color: #9fb3cd;
+}
+@media (max-width: 599px) {
+  .study-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-row {
+    font-size: 12px;
+    height: 36px;
+  }
+  .fly-assets > [role="dialog"] {
+    height: 100%;
+  }
+  .fly-assets [aria-pressed] {
+    height: 31px;
+  }
+  .fly-assets [role="dialog"] > div:last-child {
+    min-height: 160px;
+  }
+  .fly-types .grid-cols-7 {
+    gap: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .chart-flyout {
+    background: transparent;
+    padding-left: clamp(12px, var(--left), 100% - var(--panel) - 12px);
+    padding-top: min(var(--top), 20dvh);
+  }
+  .fly-assets > [role="dialog"] {
+    padding: 24px;
+    gap: 25px;
+  }
+  .fly-assets [role="dialog"] > div:first-child {
+    padding: 0;
+    width: 160px;
+    background: none;
+    border: 0;
+    justify-content: flex-start;
+  }
+  .fly-assets [role="dialog"] > div:first-child > .grid {
+    gap: 8px;
+  }
+  .fly-assets [aria-pressed] {
+    height: 30px;
+    gap: 12px;
+  }
+  .fly-assets [aria-pressed]:last-child {
+    border-style: dashed;
+  }
+  .fly-assets [role="dialog"] > div:last-child > div {
+    padding: 0;
+    border: 0;
+  }
+  .fly-assets [role="dialog"] > div:last-child > div:nth-child(2) {
+    height: 44px;
+    flex: none;
+    padding: 0 6px 0 32px;
+    font-size: 14px;
+  }
+  .fly-assets .asset-line {
+    height: 27px;
+    padding: 0 8px;
+    margin-bottom: 4px;
+  }
+  .asset-line button div div:first-child {
+    font-size: 14px;
+    color: inherit;
+    font-weight: 400;
+  }
+  .asset-line button div div:nth-child(2) {
+    display: none;
+  }
+  .asset-line button:last-child {
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .fly-assets .asset-line img {
+    width: 21px;
+    height: 21px;
+  }
+  .fly-types [role="dialog"] {
+    padding: 20px;
+  }
+  .chart-tools {
+    gap: 5px;
+  }
+  .chart-tools > button,
+  .chart-tools > div > button {
+    height: 34px;
+    width: 35px;
+    background: #293145;
+    border: none;
+    border-radius: 8px;
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+  .chart-tools > button:first-child {
+    width: auto;
+    min-width: 170px;
+    justify-content: space-between;
+  }
+  .chart-tools > button:first-child span {
+    font-weight: 400;
+  }
+  .chart-tools > button:hover,
+  .chart-tools > div > button:hover,
+  .chart-tools > div:has(> div) > button {
+    background: #364059;
+    color: white;
+  }
+  aside:is(
+    [aria-label="Əsas naviqasiya"],
+    [aria-label="Sağ panel naviqasiyası"]
+  ) {
+    transition: width 0.3s;
+    border: 0;
+  }
+  aside[data-rail][aria-label] {
+    width: 50px;
+  }
+  aside[aria-label="Əsas naviqasiya"]:not([data-rail]) nav > button,
+  aside[aria-label="Sağ panel naviqasiyası"]:not([data-rail])
+    > div:first-child
+    > button:not(.classic) {
+    width: 78px;
+    height: 53px;
+    padding: 4px;
+    border-radius: 10px;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  aside[aria-label="Sağ panel naviqasiyası"]:not([data-rail])
+    > div:first-child
+    > button:not(.classic) {
+    height: 60px;
+  }
+  aside[aria-label="Sağ panel naviqasiyası"]:not([data-rail])
+    > div:first-child
+    > button:not(.classic)
+    > span {
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+.range-list {
+  position: absolute;
+  bottom: 34px;
+  left: 0;
+  width: 71px;
+  padding: 4px;
+  background: #1d2335;
+  border: 1px solid #8ea5c033;
+  border-radius: 5px;
+  box-shadow: 0 5px 18px #0004;
+  max-height: min(255px, 45dvh);
+  overflow: auto;
+}
+.range-list button {
+  display: block;
+  width: 100%;
+  height: 27px;
+  border-radius: 4px;
+  color: #abbcd1;
+  font-size: 13px;
+}
+.range-list button:hover,
+.range-list button[aria-pressed="true"] {
+  background: #364059;
+  color: white;
+}
+.chart-layout-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  width: 290px;
+  max-width: calc(100vw - 24px);
+  border-radius: 12px;
+  background: #262c41;
+  border: 1px solid #8ea5c026;
+  box-shadow: 0 6px 22px #080c1838;
+  padding: 12px 17px 6px;
+  color: white;
+  font-size: 14px;
+  z-index: 40;
+}
+.chart-layout-menu > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 45px;
+  border-bottom: 1px solid #8ea5c026;
+}
+.chart-layout-menu > div > span {
+  width: 82px;
+}
+.chart-layout-menu button,
+.chart-layout-menu small {
+  color: #8ea5c0;
+}
+.chart-layout-menu button:hover,
+.chart-layout-menu button[aria-pressed="true"] {
+  color: white;
+}
+.layout-icon,
+.layout-preview {
+  display: grid;
+  pointer-events: none;
+}
+.layout-icon {
+  width: 23px;
+  height: 23px;
+  gap: 2px;
+}
+.layout-icon span {
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+.layout-preview {
+  position: absolute;
+  inset: 0;
+  color: #8ea5c050;
+}
+.layout-preview span {
+  border: 1px solid currentColor;
+}
+@container (max-width:700px) {
+  .chart-layout-menu {
+    left: auto;
+    right: 0;
+  }
+}
+@media (max-width: 740px) {
+  .chart-layout-menu {
+    left: auto;
+    right: -20px;
+  }
+}
+@media (min-width: 1024px) {
+  .fly-studies [role="dialog"] > div:last-child > div:last-child:has(.py-8) {
+    padding: 4px 12px;
+  }
+  .fly-studies [role="dialog"] > div:last-child > div:last-child > .py-8 {
+    padding: 2px 0;
+  }
+  .fly-studies
+    [role="dialog"]
+    > div:last-child
+    > div:last-child:has(.py-8)
+    > div:first-child {
+    display: none;
+  }
+  .chart-tools > button:first-child {
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-flyout *,
+  .chart-tools *,
+  .zoom-tools *,
+  aside[data-rail] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

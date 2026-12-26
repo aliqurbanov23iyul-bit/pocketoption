@@ -292,6 +292,16 @@ export const INDICATORS_MANIFEST: IndicatorDefinition[] = [
     defaultColor: "#32AC41",
   },
   {
+    id: "volume",
+    name: "Həcm",
+    shortName: "Volume",
+    category: "oscillator",
+    placement: "subpane",
+    iconKey: "chart/chart-bars",
+    defaultPeriod: 14,
+    defaultColor: "#6aa2e2",
+  },
+  {
     id: "vortex",
     name: "Vorteks İndikatoru",
     shortName: "Vortex",

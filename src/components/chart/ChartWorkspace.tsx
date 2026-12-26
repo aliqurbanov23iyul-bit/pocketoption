@@ -1,4 +1,4 @@
-import {marketOrigin} from '../../data/sampleMarketData'
+import { marketOrigin } from "../../data/sampleMarketData";
 import { ema, oscillator } from "../../utils/chartMath";
 import { seconds } from "../../data/sampleMarketData";
 import React, {
@@ -52,7 +52,59 @@ export interface ChartTradeOverlayItem {
   closingVisualUntil?: number;
 }
 
+const layouts = {
+  "1x1": ["a"],
+  "2h": ["a", "b"],
+  "2v": ["ab"],
+  "3top": ["aa", "bc"],
+  "3bottom": ["ab", "cc"],
+  "3left": ["ab", "ac"],
+  "3right": ["ab", "cb"],
+  "3v": ["abc"],
+  "2x2": ["ab", "cd"],
+  "4top": ["aaa", "bcd"],
+  "4bottom": ["abc", "ddd"],
+  "4left": ["ab", "ac", "ad"],
+  "4right": ["ab", "cb", "db"],
+};
+function LayoutDiagram({
+  mode,
+  large = false,
+}: {
+  mode: keyof typeof layouts;
+  large?: boolean;
+}) {
+  const rows = layouts[mode];
+  return (
+    <span
+      aria-hidden="true"
+      className={large ? "layout-preview" : "layout-icon"}
+      style={{
+        gridTemplateAreas: rows
+          .map((row) => '"' + [...row].join(" ") + '"')
+          .join(" "),
+        gridTemplateColumns: "repeat(" + rows[0].length + ",1fr)",
+        gridTemplateRows: "repeat(" + rows.length + ",1fr)",
+      }}
+    >
+      {[...new Set(rows.join(""))].map((key) => (
+        <span key={key} style={{ gridArea: key }} />
+      ))}
+    </span>
+  );
+}
+const ranges: [string, TimeframeId, number][] = [
+  ["M5", "S1", 300],
+  ["M10", "S5", 600],
+  ["M30", "S10", 1800],
+  ["H1", "S15", 3600],
+  ["H4", "M1", 14400],
+  ["D1", "M5", 86400],
+  ["D7", "H1", 604800],
+  ["D14", "H1", 1209600],
+];
 interface ChartWorkspaceProps {
+  onRangeInterval: (interval: TimeframeId) => void;
   asset: SampleAsset;
   bars: OHLCBar[];
   currentPrice: number;
@@ -82,6 +134,7 @@ interface ChartWorkspaceProps {
 }
 
 export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
+  onRangeInterval,
   asset,
   bars,
   currentPrice,
@@ -113,11 +166,14 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 900, height: 520 });
 
-  const initialCount = timeframe === "S1" ? 224 : 19;
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const anchor = 0.69;
+  const initialCount: number = chartType === "line" ? 207 : 124;
+  const pendingCount = useRef<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(initialCount);
   const targetZoom = useRef(initialCount),
     frame = useRef(0);
-  const anchor = timeframe === "S1" ? 0.69 : 0.885;
+
   function zoom(next: number) {
     cancelAnimationFrame(frame.current);
     const target = (targetZoom.current = Math.max(
@@ -133,8 +189,9 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
     frame.current = requestAnimationFrame(step);
   }
   useEffect(() => {
-    targetZoom.current = initialCount;
-    setVisibleCount(initialCount);
+    targetZoom.current = pendingCount.current ?? initialCount;
+    pendingCount.current = null;
+    setVisibleCount(targetZoom.current);
     shift(0);
     return () => cancelAnimationFrame(frame.current);
   }, [timeframe, chartType]);
@@ -145,6 +202,12 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   useEffect(() => {
     const dismiss = (e: Event) => {
+      if (
+        e.type === "keydown"
+          ? (e as KeyboardEvent).key === "Escape"
+          : !(e.target as Element).closest(".zoom-tools")
+      )
+        setRangeOpen(false);
       if (
         e.type === "keydown"
           ? (e as KeyboardEvent).key === "Escape"
@@ -255,8 +318,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
   const scaleX = (priceAnchorX - bounds.padLeft) / (displayBars.length - 1);
   const atTime = (ms: number) =>
     bounds.padLeft +
-    (((marketOrigin() + ms) / 1000 - displayBars[0].time) / interval) *
-      scaleX;
+    (((marketOrigin() + ms) / 1000 - displayBars[0].time) / interval) * scaleX;
   const expiryX = Math.min(
     bounds.width - bounds.padRight,
     atTime(nowMs + (activeTrades[0]?.remainingMs ?? durationSec * 1000)),
@@ -829,7 +891,23 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
       ctx.lineTo(totalW, topY + 0.5);
       ctx.stroke();
 
-      if (subInd) {
+      if (subInd?.indicatorId === "volume") {
+        // Simulated activity from OHLC ranges. No exchange volume feed.
+        const activity = displayBars.map((b) => Math.max(0, b.high - b.low));
+        const peak = Math.max(...activity, Number.EPSILON);
+        ctx.fillStyle = subInd.color;
+        activity.forEach((value, i) => {
+          const h = (value / peak) * (subpaneHeight - 25);
+          ctx.fillRect(
+            bounds.padLeft + i * stepX - stepX * 0.35,
+            topY + subpaneHeight - 3 - h,
+            Math.max(1, stepX * 0.7),
+            h,
+          );
+        });
+        ctx.font = '11px "Noto Sans", sans-serif';
+        ctx.fillText("Həcm · sintetik önizləmə", 12, topY + 14);
+      } else if (subInd) {
         const raw = oscillator(displayBars, subInd.indicatorId, subInd.period);
         const low = Math.min(...raw),
           high = Math.max(...raw);
@@ -890,10 +968,15 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) * size.width) / rect.width;
     const y = ((e.clientY - rect.top) * size.height) / rect.height;
-    const plotW = Math.max(1, bounds.width - bounds.padLeft - bounds.padRight);
+    const index = (x - bounds.padLeft) / scaleX;
+    const snap = settings.snapGrid && chartType !== "line";
     const xRatio =
-      displayBars[0].time + ((x - bounds.padLeft) / scaleX) * interval;
-    const price = yToPrice(y, bounds);
+      displayBars[0].time + (snap ? Math.round(index) : index) * interval;
+    const rawPrice = yToPrice(y, bounds);
+    const price =
+      snap && asset.pipStep > 0
+        ? Math.round(rawPrice / asset.pipStep) * asset.pipStep
+        : rawPrice;
     const toolMeta = DRAWING_TOOLS.find((t) => t.id === activeDrawingTool);
     const label = toolMeta?.label ?? "Rəsm";
 
@@ -1084,16 +1167,8 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
         className={`absolute inset-0 block w-full h-full ${activeDrawingTool ? "cursor-crosshair" : "cursor-default"}`}
       />
 
-      {/* Multi-chart layout visual overlay when 2v/2h/2x2 selected */}
       {settings.layoutMode !== "1x1" && (
-        <div className="pointer-events-none absolute inset-0 border-2 border-[#3099F5]/25">
-          {(settings.layoutMode === "2v" || settings.layoutMode === "2x2") && (
-            <div className="absolute inset-y-0 left-1/2 w-px bg-[#8EA5C0]/25" />
-          )}
-          {(settings.layoutMode === "2h" || settings.layoutMode === "2x2") && (
-            <div className="absolute inset-x-0 top-1/2 h-px bg-[#8EA5C0]/25" />
-          )}
-        </div>
+        <LayoutDiagram mode={settings.layoutMode} large />
       )}
 
       {/* Animated Current Price Pulsing Dot */}
@@ -1154,8 +1229,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
               {expiryClockLabel} {chartType !== "line" && " · "}{" "}
               {chartType !== "line" &&
                 formatShortCountdown(
-                  (interval -
-                    (((marketOrigin() + nowMs) / 1000) % interval)) *
+                  (interval - (((marketOrigin() + nowMs) / 1000) % interval)) *
                     1000,
                 )}
             </div>
@@ -1239,7 +1313,7 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
       })}
 
       {/* Floating Top-Left Chart Toolbar (20px left, 22px top) */}
-      <div className="absolute top-3 left-3 lg:top-[22px] lg:left-[20px] z-30 flex flex-col items-start gap-2">
+      <div className="absolute top-3 left-3 lg:top-[22px] lg:left-[22px] z-30 flex flex-col items-start gap-2">
         <div className="chart-tools flex flex-wrap items-center gap-1.5">
           {/* Asset Switcher */}
           <button
@@ -1251,9 +1325,6 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
             <AssetBadge asset={asset} size="sm" />
             <span className="text-xs font-bold text-white whitespace-nowrap">
               {asset.symbol}
-            </span>
-            <span className="text-[11px] font-semibold text-[#32AC41] tabular-nums hidden sm:inline">
-              +{asset.payoutPercent}%
             </span>
             <AppIcon name="settings/down" size={13} color="#8EA5C0" />
           </button>
@@ -1338,29 +1409,32 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
               <AppIcon name="chart/layout" size={18} />
             </button>
             {layoutMenuOpen && (
-              <div className="animate-popover-in absolute right-0 mt-1.5 w-40 bg-[#262C41] border border-[#8EA5C0]/20 rounded-lg shadow-xl p-2 space-y-1 z-40">
-                {[
-                  { id: "1x1" as const, label: "1 qrafik" },
-                  { id: "2v" as const, label: "2 şaquli (Önizləmə)" },
-                  { id: "2h" as const, label: "2 üfüqi (Önizləmə)" },
-                  { id: "2x2" as const, label: "4 qrafik (Önizləmə)" },
-                ].map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => {
-                      onUpdateSettings({ layoutMode: l.id });
-                      setLayoutMenuOpen(false);
-                    }}
-                    className={`w-full px-2.5 py-1.5 rounded text-left text-xs transition-colors ${
-                      settings.layoutMode === l.id
-                        ? "bg-[#3099F5] text-white"
-                        : "text-[#8EA5C0] hover:text-white hover:bg-[#2A3144]"
-                    }`}
-                  >
-                    {l.label}
-                  </button>
+              <div className="chart-layout-menu animate-popover-in">
+                {[1, 2, 3, 4].map((count) => (
+                  <div key={count}>
+                    <span>{count} qrafik</span>
+                    {(Object.keys(layouts) as (keyof typeof layouts)[])
+                      .filter(
+                        (id) => new Set(layouts[id].join("")).size === count,
+                      )
+                      .map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={settings.layoutMode === id}
+                          title={id + " · Önizləmə"}
+                          aria-label={id + " · Önizləmə"}
+                          onClick={() => {
+                            onUpdateSettings({ layoutMode: id });
+                            setLayoutMenuOpen(false);
+                          }}
+                        >
+                          <LayoutDiagram mode={id} />
+                        </button>
+                      ))}
+                  </div>
                 ))}
+                <small>Önizləmə</small>
               </div>
             )}
           </div>
@@ -1377,7 +1451,10 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
               title="Əlavə parametrlər"
               className="w-9 h-9 rounded-md bg-[#23283B]/95 hover:bg-[#2A3144] border border-[#8EA5C0]/20 flex items-center justify-center text-[#8EA5C0] hover:text-white transition-colors"
             >
-              <AppIcon name="settings/more" size={18} />
+              <AppIcon
+                name={moreMenuOpen ? "settings/close" : "settings/more"}
+                size={18}
+              />
             </button>
             {moreMenuOpen && (
               <div className="animate-popover-in absolute right-0 mt-1.5 w-48 bg-[#262C41] border border-[#8EA5C0]/20 rounded-lg shadow-xl p-2.5 space-y-2 z-40 text-xs">
@@ -1561,19 +1638,57 @@ export const ChartWorkspace: React.FC<ChartWorkspaceProps> = ({
         className="zoom-tools absolute left-3 lg:left-[20px] z-20 flex items-center gap-2"
         style={{ bottom: subpaneHeight + 28 }}
       >
+        {rangeOpen && (
+          <section
+            className="range-list oxinvo-scroll"
+            aria-label="Vaxt diapazonları"
+          >
+            {ranges.map(([name, tf, duration]) => {
+              const count = Math.round((duration * anchor) / seconds(tf));
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={
+                    tf === timeframe && Math.round(visibleCount) === count
+                  }
+                  onClick={() => {
+                    setRangeOpen(false);
+                    shift(0);
+                    if (tf === timeframe) zoom(count);
+                    else {
+                      pendingCount.current = count;
+                      onRangeInterval(tf);
+                    }
+                  }}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </section>
+        )}
         <button
           type="button"
-          onClick={onOpenChartTypes}
-          className="h-7 px-2.5 rounded bg-[#23283B]/95 hover:bg-[#2A3144] border border-[#8EA5C0]/20 text-[11px] font-semibold text-white flex items-center gap-1.5 tabular-nums transition-colors"
+          aria-label="Görünən müddət"
+          aria-expanded={rangeOpen}
+          onClick={() => setRangeOpen((v) => !v)}
+          className="h-7 px-2 rounded border border-[#8EA5C0]/25 flex items-center gap-1.5 tabular-nums transition-colors"
         >
-          <span>
-            {timeframe === "S1"
-              ? "M" + Math.ceil(visibleCount / 0.65 / 60)
-              : timeframe === "M1"
-                ? "M" + Math.round(visibleCount * 1.21)
-                : timeframe}
+          {(() => {
+            const mins = Math.max(
+              1,
+              Math.round((visibleCount * interval) / anchor / 60),
+            );
+            return mins >= 1440
+              ? "D" + Math.round(mins / 1440)
+              : mins >= 60
+                ? "H" + Math.round(mins / 60)
+                : "M" + mins;
+          })()}
+          <span className={rangeOpen ? "" : "rotate-180"}>
+            <AppIcon name="settings/down" size={11} />
           </span>
-          <AppIcon name="settings/down" size={11} color="#8EA5C0" />
         </button>
 
         <div className="hidden sm:flex items-center bg-[#23283B]/90 border border-[#8EA5C0]/15 rounded overflow-hidden">

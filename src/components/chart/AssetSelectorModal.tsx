@@ -1,3 +1,4 @@
+import { useChartAnchor } from "./useChartAnchor";
 import React, { useEffect, useRef, useState } from "react";
 import type { AssetCategory, SampleAsset } from "../../types/trading";
 import { filterAndSortAssets } from "../../utils/tradingLogic";
@@ -34,6 +35,7 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
   onToggleFavorite,
 }) => {
   const [category, setCategory] = useState<AssetCategory>("currencies");
+  const [schedule, setSchedule] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<
     "payout_desc" | "payout_asc" | "name_asc"
@@ -53,6 +55,7 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
     };
   }, [open]);
 
+  const anchor = useChartAnchor(open, "asset-switcher-btn");
   if (!open) return null;
 
   const filtered = filterAndSortAssets(assets, {
@@ -74,7 +77,8 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-start p-3 lg:pt-[118px] lg:pl-[112px] bg-black/35"
+      ref={anchor}
+      className="chart-flyout fly-assets fixed inset-0 z-50 flex items-start p-3"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -89,12 +93,18 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
         <div className="w-full sm:w-[195px] bg-[#1E2335] border-b sm:border-b-0 sm:border-r border-[#8EA5C0]/15 p-2.5 flex flex-col justify-between shrink-0">
           <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5">
             {CATEGORIES.map((cat) => {
-              const active = category === cat.id;
+              const active =
+                cat.id === "schedule" ? schedule : category === cat.id;
               return (
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setCategory(cat.id)}
+                  aria-pressed={active}
+                  onClick={() =>
+                    cat.id === "schedule"
+                      ? setSchedule((v) => !v)
+                      : setCategory(cat.id)
+                  }
                   className={`h-9 px-2.5 rounded-md flex items-center gap-2 text-xs font-medium transition-colors text-left ${
                     active
                       ? "bg-[#2A3144] border border-[#3099F5] text-white"
@@ -154,10 +164,10 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={cycleSort}
+              onClick={schedule ? () => setSortBy("name_asc") : cycleSort}
               className="inline-flex items-center gap-1 hover:text-white transition-colors"
             >
-              <span>{category === "schedule" ? "Cədvəl" : "Ödəniş"}</span>
+              <span>{schedule ? "Cədvəl" : "Ödəniş"}</span>
               <AppIcon name="settings/sort" size={12} />
             </button>
           </div>
@@ -165,7 +175,9 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
           <div className="flex-1 overflow-y-auto oxinvo-scroll p-1.5 space-y-0.5">
             {filtered.length === 0 ? (
               <div className="py-10 text-center text-xs text-[#8EA5C0]">
-                Axtarışa uyğun nümunə aktiv tapılmadı.
+                {category === "favorites" && !query
+                  ? "Sevimlilərə əlavə etmək üçün aktivin yanındakı ulduzu seçin."
+                  : "Axtarışa uyğun nümunə aktiv tapılmadı."}
               </div>
             ) : (
               filtered.map((asset) => {
@@ -174,7 +186,8 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
                 return (
                   <div
                     key={asset.id}
-                    className={`flex items-center justify-between px-2 py-2 rounded-md transition-colors ${
+                    aria-current={isSelected}
+                    className={`asset-line flex items-center justify-between px-2 py-2 rounded-md transition-colors ${
                       isSelected ? "bg-[#2A3144]" : "hover:bg-[#23283B]"
                     }`}
                   >
@@ -193,7 +206,7 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
                           name="trading/favorite"
                           size={14}
                           filled={isFav}
-                          color={isFav ? "#F6AF33" : "#8EA5C0"}
+                          color="#F6AF33"
                         />
                       </button>
 
@@ -225,8 +238,8 @@ export const AssetSelectorModal: React.FC<AssetSelectorModalProps> = ({
                       }}
                       className="text-xs font-semibold tabular-nums text-[#8EA5C0] hover:text-white pl-2 shrink-0"
                     >
-                      {category === "schedule"
-                        ? asset.scheduleHours
+                      {schedule
+                        ? asset.scheduleHours || "—"
                         : `+${asset.payoutPercent}%`}
                     </button>
                   </div>

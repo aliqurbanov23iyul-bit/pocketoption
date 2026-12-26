@@ -1,3 +1,4 @@
+import { useChartAnchor } from "./useChartAnchor";
 import React, { useEffect } from "react";
 import type { ChartDrawing, DrawingToolType } from "../../types/trading";
 import { AppIcon } from "../common/AppIcon";
@@ -24,15 +25,15 @@ export const DRAWING_TOOLS: Array<{
   { id: "horizontal", label: "Üfüqi xətt", icon: "chart/horizontal" },
   { id: "vertical", label: "Şaquli xətt", icon: "chart/vertical" },
   { id: "ray", label: "Şüa", icon: "chart/ray" },
-  { id: "trend", label: "Trend xətti", icon: "chart/trend" },
-  { id: "parallel", label: "Paralel kanal", icon: "chart/parallel" },
-  { id: "rectangle", label: "Düzbucaqlı", icon: "chart/rectangle" },
   { id: "fibonacci", label: "Fibonaççi", icon: "chart/fibonacci" },
   {
     id: "fibonacci_fan",
     label: "Fibonaççi yelpazəsi",
     icon: "chart/fibonacci-fan",
   },
+  { id: "trend", label: "Trend xətti", icon: "chart/trend" },
+  { id: "parallel", label: "Paralel kanal", icon: "chart/parallel" },
+  { id: "rectangle", label: "Düzbucaqlı", icon: "chart/rectangle" },
   { id: "pitchfork", label: "Pitchfork", icon: "chart/pitchfork" },
   { id: "crosshair", label: "Kəsişmə", icon: "chart/crosshair" },
 ];
@@ -59,11 +60,13 @@ export const DrawingToolsPopover: React.FC<DrawingToolsPopoverProps> = ({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const anchor = useChartAnchor(open, "drawing-tools-btn");
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-start p-3 lg:pt-[118px] lg:pl-[345px] bg-black/25"
+      ref={anchor}
+      className="chart-flyout fly-draw fixed inset-0 z-50 flex items-start p-3"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

@@ -1,3 +1,4 @@
+import { useChartAnchor } from "./useChartAnchor";
 import React, { useEffect, useState } from "react";
 import { INDICATORS_MANIFEST } from "../../data/indicatorsManifest";
 import type { ActiveIndicator, IndicatorDefinition } from "../../types/trading";
@@ -23,6 +24,7 @@ export const IndicatorsModal: React.FC<IndicatorsModalProps> = ({
   onUpdateIndicator,
   onRemoveIndicator,
 }) => {
+  const [stars, setStars] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -35,10 +37,14 @@ export const IndicatorsModal: React.FC<IndicatorsModalProps> = ({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const anchor = useChartAnchor(open, "indicators-btn");
   if (!open) return null;
 
   const q = search.trim().toLowerCase();
-  const visibleDefs = INDICATORS_MANIFEST.filter(
+  const visibleDefs = [
+    ...INDICATORS_MANIFEST.slice(1),
+    INDICATORS_MANIFEST[0],
+  ].filter(
     (d) =>
       !q ||
       d.name.toLowerCase().includes(q) ||
@@ -47,7 +53,8 @@ export const IndicatorsModal: React.FC<IndicatorsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-start p-3 lg:pt-[118px] lg:pl-[300px] bg-black/30"
+      ref={anchor}
+      className="chart-flyout fly-studies fixed inset-0 z-50 flex items-start p-3"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -89,42 +96,54 @@ export const IndicatorsModal: React.FC<IndicatorsModalProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#8EA5C0]/15 min-h-0 overflow-hidden">
-          {/* Available Indicators List */}
-          <div className="overflow-y-auto oxinvo-scroll p-2 space-y-1">
-            <div className="text-[11px] font-semibold text-[#8EA5C0] px-2 py-1">
-              Bütün indikatorlar ({visibleDefs.length})
-            </div>
-            {visibleDefs.map((def) => (
-              <button
-                key={def.id}
-                type="button"
-                onClick={() => onAddIndicator(def)}
-                className="w-full px-2.5 py-2 rounded-md hover:bg-[#2A3144] text-left flex items-center justify-between gap-2 transition-colors group"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <AppIcon name={def.iconKey} size={18} color="#8EA5C0" />
-                  <span className="text-xs text-white truncate">
-                    {def.name}
-                    {![
-                      "rsi",
-                      "atr",
-                      "macd",
-                      "moving-average",
-                      "ema",
-                      "bollinger-bands",
-                    ].includes(def.id)
-                      ? " · önizləmə"
-                      : ""}
-                  </span>
-                </div>
-                <span className="text-[#3099F5] opacity-70 group-hover:opacity-100 shrink-0">
-                  <AppIcon name="settings/plus" size={13} color="#3099F5" />
-                </span>
-              </button>
-            ))}
+        <div className="overflow-y-auto oxinvo-scroll">
+          <div className="study-list">
+            {visibleDefs
+              .slice()
+              .sort(
+                (a, b) =>
+                  Number(stars.includes(b.id)) - Number(stars.includes(a.id)),
+              )
+              .map((def) => {
+                const pinned = stars.includes(def.id);
+                const preview = ![
+                  "rsi",
+                  "atr",
+                  "macd",
+                  "moving-average",
+                  "ema",
+                  "bollinger-bands",
+                ].includes(def.id);
+                return (
+                  <div key={def.id} className="study-row">
+                    <button
+                      aria-label={def.name + " • Sevimli"}
+                      aria-pressed={pinned}
+                      onClick={() =>
+                        setStars((ids) =>
+                          pinned
+                            ? ids.filter((id) => id !== def.id)
+                            : [...ids, def.id],
+                        )
+                      }
+                    >
+                      {pinned ? "★" : "☆"}
+                    </button>
+                    <button
+                      title={def.name + (preview ? " · önizləmə" : "")}
+                      onClick={() => onAddIndicator(def)}
+                    >
+                      <span className="truncate">
+                        {def.name.length > (preview ? 14 : 21)
+                          ? def.shortName
+                          : def.name}
+                      </span>
+                      {preview && <small> · önizləmə</small>}
+                    </button>
+                  </div>
+                );
+              })}
           </div>
-
           {/* Active Indicators & Config */}
           <div className="overflow-y-auto oxinvo-scroll p-2.5 space-y-2 bg-[#1E2335]/50">
             <div className="text-[11px] font-semibold text-[#8EA5C0]">
@@ -132,7 +151,7 @@ export const IndicatorsModal: React.FC<IndicatorsModalProps> = ({
             </div>
             {activeIndicators.length === 0 ? (
               <div className="py-8 text-center text-xs text-[#8EA5C0]">
-                Aktiv indikator yoxdur. Soldan əlavə edin.
+                Aktiv indikator yoxdur. Siyahıdan əlavə edin.
               </div>
             ) : (
               activeIndicators.map((ind) => {

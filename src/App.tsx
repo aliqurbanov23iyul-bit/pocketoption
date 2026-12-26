@@ -100,7 +100,7 @@ export default function App() {
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(initialPage.open);
   const inProfile=leftDrawerOpen && leftSection==="profile";
   const inFinance = leftDrawerOpen && leftSection === "finance";
-  const [leftCollapsed, setLeftCollapsed] = useState(true);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
 
   const [rightDrawer, setRightDrawer] = useState<RightDrawerSection | null>(initialPage.right);
 
@@ -129,7 +129,7 @@ export default function App() {
     document.title = String(match?.[1][2] ?? 'Ticarət terminalı') + ' · QT Simulyasiya'
   }, [rightDrawer, leftDrawerOpen, leftSection, profilePage, financePage])
 
-  const [rightCollapsed, setRightCollapsed] = useState(true);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
 
   // Modals & Popovers
   const [assetModalOpen, setAssetModalOpen] = useState(false);
@@ -183,12 +183,13 @@ export default function App() {
   const [favorites, setFavorites] = useState<Set<string>>(
     () => new Set(SAMPLE_ASSETS.filter((a) => a.isFavorite).map((a) => a.id)),
   );
-  const [chartType, setChartType] = useState<ChartType>("candles");
-  const [timeframe, setTimeframe] = useState<TimeframeId>("M1");
+  const [chartType, setChartType] = useState<ChartType>("line");
+  const [timeframe, setTimeframe] = useState<TimeframeId>("S1");
   const [chartSettings, setChartSettings] = useState<ChartSettings>({
     showGrid: true,
+    snapGrid: true,
     showArea: true,
-    showTimer: true,
+    showTimer: false,
     autoScroll: true,
     showSentiment: true,
     bullColor: "#48B633",
@@ -719,6 +720,7 @@ export default function App() {
         {/* Central Chart Container */}
         <div className="flex-1 flex min-w-0 min-h-[340px] lg:min-h-0 relative">
           <ChartWorkspace
+            onRangeInterval={setTimeframe}
             asset={selectedAsset}
             bars={baseBars}
             currentPrice={simulatedCurrentPrice}
@@ -887,7 +889,7 @@ export default function App() {
           audioEngine.play("click");
           setChartType(t);
           if (t === "line") setTimeframe("S1");
-          else if (timeframe === "S1") setTimeframe("M1");
+          else if (chartType === "line" || timeframe === "S1") setTimeframe("M1");
         }}
         timeframe={timeframe}
         onChangeTimeframe={(tf) => {

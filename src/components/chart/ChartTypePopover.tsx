@@ -1,3 +1,4 @@
+import { useChartAnchor } from "./useChartAnchor";
 import React, { useEffect } from "react";
 import type {
   ChartSettings,
@@ -25,7 +26,6 @@ const CHART_TYPES: Array<{ id: ChartType; label: string; icon: string }> = [
 ];
 
 const TIMEFRAMES: TimeframeId[] = [
-  "S1",
   "S5",
   "S10",
   "S15",
@@ -61,11 +61,13 @@ export const ChartTypePopover: React.FC<ChartTypePopoverProps> = ({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const anchor = useChartAnchor(open, "chart-type-btn");
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-start p-3 lg:pt-[118px] lg:pl-[260px] bg-black/25"
+      ref={anchor}
+      className="chart-flyout fly-types fixed inset-0 z-50 flex items-start p-3"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -93,6 +95,7 @@ export const ChartTypePopover: React.FC<ChartTypePopoverProps> = ({
             return (
               <button
                 key={t.id}
+                aria-pressed={active}
                 type="button"
                 onClick={() => onChangeChartType(t.id)}
                 className={`h-11 px-2.5 rounded-lg border flex items-center gap-2 text-xs font-medium transition-colors ${
@@ -103,8 +106,8 @@ export const ChartTypePopover: React.FC<ChartTypePopoverProps> = ({
               >
                 <AppIcon
                   name={t.icon}
-                  size={18}
-                  color={active ? "#3099F5" : "#8EA5C0"}
+                  size={42}
+                  color={active ? "#ffffff" : "#c3ccda"}
                 />
                 <span>{t.label}</span>
               </button>
@@ -112,82 +115,95 @@ export const ChartTypePopover: React.FC<ChartTypePopoverProps> = ({
           })}
         </div>
 
-        <div>
-          <div className="text-xs font-semibold text-white mb-2">
-            Zaman aralığı
+        {chartType !== "line" && (
+          <div>
+            <div className="text-xs font-semibold text-white mb-2">
+              Zaman aralığı
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {TIMEFRAMES.map((tf) => {
+                const active = timeframe === tf;
+                return (
+                  <button
+                    key={tf}
+                    aria-pressed={active}
+                    type="button"
+                    onClick={() => onChangeTimeframe(tf)}
+                    className={`h-7 rounded text-[11px] font-semibold tabular-nums transition-colors ${
+                      active
+                        ? "bg-[#3099F5] text-white"
+                        : "bg-[#1E2335] text-[#8EA5C0] hover:text-white hover:bg-[#2A3144]"
+                    }`}
+                  >
+                    {tf}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-7 gap-1">
-            {TIMEFRAMES.map((tf) => {
-              const active = timeframe === tf;
-              return (
-                <button
-                  key={tf}
-                  type="button"
-                  onClick={() => onChangeTimeframe(tf)}
-                  className={`h-7 rounded text-[11px] font-semibold tabular-nums transition-colors ${
-                    active
-                      ? "bg-[#3099F5] text-white"
-                      : "bg-[#1E2335] text-[#8EA5C0] hover:text-white hover:bg-[#2A3144]"
-                  }`}
-                >
-                  {tf}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         <div className="pt-2 border-t border-[#8EA5C0]/15 space-y-2 text-xs">
           {[
             { key: "showArea" as const, label: "Sahə dolğusu (Xətt)" },
             { key: "showTimer" as const, label: "Taymer və bitmə xətti" },
             { key: "autoScroll" as const, label: "Avto-fokus" },
-            { key: "showGrid" as const, label: "Şəbəkə xətləri" },
-          ].map((toggle) => (
-            <label
-              key={toggle.key}
-              className="flex items-center justify-between cursor-pointer text-[#8EA5C0] hover:text-white"
-            >
-              <span>{toggle.label}</span>
-              <input
-                type="checkbox"
-                checked={settings[toggle.key]}
-                onChange={(e) =>
-                  onUpdateSettings({ [toggle.key]: e.target.checked })
-                }
-                className="accent-[#3099F5] w-4 h-4 cursor-pointer"
-              />
-            </label>
-          ))}
+            { key: "snapGrid" as const, label: "Tora bağla" },
+          ]
+            .filter(
+              (t) =>
+                t.key === "autoScroll" ||
+                (chartType === "line"
+                  ? t.key === "showArea"
+                  : t.key !== "showArea"),
+            )
+            .map((toggle) => (
+              <label
+                key={toggle.key}
+                className="flex items-center justify-between cursor-pointer text-[#8EA5C0] hover:text-white"
+              >
+                <span>{toggle.label}</span>
+                <input
+                  type="checkbox"
+                  checked={settings[toggle.key]}
+                  onChange={(e) =>
+                    onUpdateSettings({ [toggle.key]: e.target.checked })
+                  }
+                  className="accent-[#3099F5] w-4 h-4 cursor-pointer"
+                />
+              </label>
+            ))}
         </div>
 
-        <div className="pt-2 border-t border-[#8EA5C0]/15 flex items-center justify-between text-xs">
-          <span className="text-[#8EA5C0]">Şam rəngləri</span>
-          <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1 text-[11px] text-[#8EA5C0]">
-              <span>Alış</span>
-              <input
-                type="color"
-                value={settings.bullColor}
-                onChange={(e) =>
-                  onUpdateSettings({ bullColor: e.target.value })
-                }
-                className="w-6 h-6 rounded bg-transparent border-0 cursor-pointer"
-              />
-            </label>
-            <label className="inline-flex items-center gap-1 text-[11px] text-[#8EA5C0]">
-              <span>Satış</span>
-              <input
-                type="color"
-                value={settings.bearColor}
-                onChange={(e) =>
-                  onUpdateSettings({ bearColor: e.target.value })
-                }
-                className="w-6 h-6 rounded bg-transparent border-0 cursor-pointer"
-              />
-            </label>
+        {chartType !== "line" && (
+          <div className="pt-2 border-t border-[#8EA5C0]/15 flex items-center justify-between text-xs">
+            <span className="text-[#8EA5C0]">Şam rəngləri</span>
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1 text-[11px] text-[#8EA5C0]">
+                <span>Alış</span>
+                <input
+                  type="color"
+                  value={settings.bullColor}
+                  onChange={(e) =>
+                    onUpdateSettings({ bullColor: e.target.value })
+                  }
+                  className="w-6 h-6 rounded bg-transparent border-0 cursor-pointer"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1 text-[11px] text-[#8EA5C0]">
+                <span>Satış</span>
+                <input
+                  type="color"
+                  value={settings.bearColor}
+                  onChange={(e) =>
+                    onUpdateSettings({ bearColor: e.target.value })
+                  }
+                  className="w-6 h-6 rounded bg-transparent border-0 cursor-pointer"
+                />
+              </label>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
