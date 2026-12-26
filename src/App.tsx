@@ -183,13 +183,20 @@ export default function App() {
   const [favorites, setFavorites] = useState<Set<string>>(
     () => new Set(SAMPLE_ASSETS.filter((a) => a.isFavorite).map((a) => a.id)),
   );
-  const [chartType, setChartType] = useState<ChartType>("line");
-  const [timeframe, setTimeframe] = useState<TimeframeId>("S1");
+  const [desktopStart] = useState(
+    () => window.matchMedia("(min-width: 1024px)").matches,
+  );
+  const [chartType, setChartType] = useState<ChartType>(
+    desktopStart ? "candles" : "line",
+  );
+  const [timeframe, setTimeframe] = useState<TimeframeId>(
+    desktopStart ? "M1" : "S1",
+  );
   const [chartSettings, setChartSettings] = useState<ChartSettings>({
     showGrid: true,
     snapGrid: true,
     showArea: true,
-    showTimer: false,
+    showTimer: desktopStart,
     autoScroll: true,
     showSentiment: true,
     bullColor: "#48B633",
@@ -628,7 +635,7 @@ export default function App() {
       data-machine-state={machineState}
       className="min-h-screen lg:h-screen w-full flex flex-col bg-[#191D2E] text-white overflow-x-hidden lg:overflow-hidden"
     >
-      {/* Top 60px Header */}
+      {/* Header */}
       <Header profileOpen={profileOpen}
         currentAsset={selectedAsset}
         isFavorite={favorites.has(selectedAsset.id)}
@@ -822,14 +829,8 @@ export default function App() {
           }}
         />
 
-        {/* Right 90px Navigation Sidebar */}
+        {/* Right Navigation Sidebar */}
         <RightSidebar
-          classic={chartType === "line"}
-          toggleMode={() => {
-            const line = chartType !== "line";
-            setChartType(line ? "line" : "candles");
-            setTimeframe(line ? "S1" : "M1");
-          }}
           activeDrawer={rightDrawer}
           openTradesCount={activeTrades.length}
           collapsed={rightCollapsed}

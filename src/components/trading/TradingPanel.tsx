@@ -1,3 +1,4 @@
+import { CircleDollarSign } from "lucide-react";
 import {snapshot} from '../../live'
 import React, { useEffect, useRef, useState } from "react";
 import type { TradeDirection } from "../../types/trading";
@@ -155,8 +156,9 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setTooltip(tooltip === "time" ? null : "time")}
+                aria-expanded={tooltip === "time"}
                 aria-label="Bitmə vaxtı haqqında məlumat"
-                className="text-[#8EA5C0] hover:text-white"
+                className="ticket-info text-[#8EA5C0] hover:text-white"
               >
                 <AppIcon name="notifications/info" size={12} />
               </button>
@@ -181,7 +183,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
             <span className="text-[14px] font-semibold tabular-nums">
               {formatDurationClock(durationSec)}
             </span>
-            <AppIcon name="trading/expiry" size={16} color="#8EA5C0" />
+            <AppIcon name="trading/expiry" size={19} color="currentColor" />
           </button>
 
           {durationOpen && (
@@ -261,8 +263,9 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
                 onClick={() =>
                   setTooltip(tooltip === "amount" ? null : "amount")
                 }
+                aria-expanded={tooltip === "amount"}
                 aria-label="Məbləğ haqqında məlumat"
-                className="text-[#8EA5C0] hover:text-white"
+                className="ticket-info text-[#8EA5C0] hover:text-white"
               >
                 <AppIcon name="notifications/info" size={12} />
               </button>
@@ -300,7 +303,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
                 onChangeAmount(clamped);
                 setRawAmountStr(String(clamped));
               }}
-              className="w-full bg-transparent text-[14px] font-semibold text-white tabular-nums focus:outline-none"
+              className="min-w-0 w-full bg-transparent text-[14px] font-semibold text-white tabular-nums focus:outline-none"
             />
             <button
               type="button"
@@ -309,9 +312,13 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
                 setDurationOpen(false);
               }}
               aria-label="Rəqəm klaviaturasını aç"
-              className="text-[#8EA5C0] hover:text-white shrink-0"
+              className="text-[#8EA5C0] lg:text-white hover:text-white shrink-0 flex"
             >
-              <AppIcon name="trading/amount" size={16} />
+              {currency === "USD" ? (
+                <CircleDollarSign size={18} strokeWidth={1.6} />
+              ) : (
+                <AppIcon name="trading/amount" size={18} />
+              )}
             </button>
           </div>
 
@@ -406,8 +413,9 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
           <button
             type="button"
             onClick={() => setTooltip(tooltip === "payout" ? null : "payout")}
+            aria-expanded={tooltip === "payout"}
             aria-label="Ödəniş haqqında məlumat"
-            className="text-[#8EA5C0] hover:text-white"
+            className="ticket-info text-[#8EA5C0] hover:text-white"
           >
             <AppIcon name="notifications/info" size={12} />
           </button>
@@ -436,7 +444,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
           onClick={() => onExecuteTrade("buy")}
           className="h-12 w-full rounded-[8px] bg-[#32AC41] hover:bg-[#38C049] hover:shadow-[0_4px_18px_rgba(50,172,65,0.42)] active:scale-[0.97] text-white/95 font-bold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-all duration-300 ease-out cursor-pointer"
         >
-          <AppIcon name="trading/buy" size={20} color="#FFFFFF" />
+          <AppIcon name="trading/buy" size={18} color="#FFFFFF" />
           <span>ALIŞ</span>
         </button>
 
@@ -451,7 +459,7 @@ export const TradingPanel: React.FC<TradingPanelProps> = ({
           onClick={() => onExecuteTrade("sell")}
           className="h-12 w-full rounded-[8px] bg-[#F3382C] hover:bg-[#FF463A] hover:shadow-[0_4px_18px_rgba(243,56,44,0.42)] active:scale-[0.97] text-white/95 font-bold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-all duration-300 ease-out cursor-pointer"
         >
-          <AppIcon name="trading/sell" size={20} color="#FFFFFF" />
+          <AppIcon name="trading/sell" size={18} color="#FFFFFF" />
           <span>SATIŞ</span>
         </button>
       </div>

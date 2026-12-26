@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({
         : "text-white";
 
   return (
-    <header className="h-[56px] lg:h-[60px] w-full bg-[#1C202E] border-b border-[#8EA5C0]/15 px-2.5 lg:px-4 flex items-center justify-between gap-2 shrink-0 relative z-40">
+    <header className="h-[56px] lg:h-[58px] w-full bg-[#1C202E] border-b border-[#8EA5C0]/15 px-2.5 lg:px-4 flex items-center justify-between gap-2 shrink-0 relative z-40">
       {/* Left Brand & Favorite */}
       <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
         <div className="flex items-center gap-2 shrink-0 select-none">
@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
             name="trading/favorite"
             size={16}
             filled={isFavorite}
-            color={isFavorite ? "#F6AF33" : "#8EA5C0"}
+            color={isFavorite ? "#F6AF33" : "currentColor"}
           />
         </button>
       </div>
