@@ -4,6 +4,8 @@ import { randomBytes, scrypt, createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { SAMPLE_ASSETS } from "../src/data/sampleAssets.ts";
 import { databaseConfig } from "./database-config.mjs";
+import { getCACertificates } from "node:tls";
+import { supabaseCA } from "./supabase-ca.mjs";
 if (!process.env.VERCEL && !process.env.VERCEL_ENV && fs.existsSync(".env.local"))
   process.loadEnvFile(".env.local");
 const { url, provider } = databaseConfig(process.env);
@@ -17,7 +19,10 @@ export const db = local ? {
  close: async ()=>(await embedded).close()
 } : new pg.Pool({
       connectionString: url,
-      ...(supabase ? { max: 3, idleTimeoutMillis: 10000 } : {}),
+      ...(supabase ? {
+        max: 3, idleTimeoutMillis: 10000,
+        ssl: { rejectUnauthorized: true, ca: [...getCACertificates("default"), supabaseCA] },
+      } : {}),
       enableChannelBinding: true,
       connectionTimeoutMillis: 10000,
     });

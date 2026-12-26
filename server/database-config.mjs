@@ -21,9 +21,9 @@ export function databaseConfig(env) {
       if (prod.hostname === url.hostname && prod.username === url.username)
         throw Error("Preview must use an isolated database");
     }
-    // Preserve certificate and hostname verification, including on pooled connections.
-    url.searchParams.delete("uselibpqcompat");
-    url.searchParams.set("sslmode", "verify-full");
+    // pg lets URL options override the verified TLS configuration in db.mjs.
+    for (const key of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"])
+      url.searchParams.delete(key);
     return { provider: "supabase", url: url.href };
   }
   if (env.POSTGRES_URL) throw Error("Select the database environment explicitly");
