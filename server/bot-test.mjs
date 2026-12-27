@@ -23,13 +23,13 @@ try {
   await sql(
     "update qt_events set data=jsonb_set(data,'{connected}','true') where kind='telegram'",
   );
-  process.env.TELEGRAM_ACTIVATION_ADMIN_ID = "99999";
+  process.env.TELEGRAM_ACTIVATION_ADMIN_ID = "99";
   expect((await call(null, "/start")).view.text, "8 rəqəmli");
   expect((await call("keys:new")).view.text, "8 rəqəmli");
   expect((await call("chart")).view.text, "8 rəqəmli");
-  expect((await call(null, "/admin", 99999)).view.text, "Admin ayarları");
+  expect((await call(null, "/admin", 99)).view.text, "Admin ayarları");
   for (const chat of [11, 55, 85, 88, ...Array.from({ length: 12 }, (_, i) => 100 + i)]) {
-    const panel = await call("keys:new", null, 99999);
+    const panel = await call("keys:new", null, 99);
     const code = panel.view.text.match(/<code>([0-9]{8})<\/code>/)[1];
     expect((await call(null, code, chat)).view.text, "daimi");
     if (chat === 11) expect((await call(null, code, 55)).view.text, "yanlışdır");
