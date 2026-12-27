@@ -23,6 +23,17 @@ try {
   await sql(
     "update qt_events set data=jsonb_set(data,'{connected}','true') where kind='telegram'",
   );
+  process.env.TELEGRAM_ACTIVATION_ADMIN_ID = "99999";
+  expect((await call(null, "/start")).view.text, "8 rəqəmli");
+  expect((await call("keys:new")).view.text, "8 rəqəmli");
+  expect((await call("chart")).view.text, "8 rəqəmli");
+  expect((await call(null, "/admin", 99999)).view.text, "Admin ayarları");
+  for (const chat of [11, 55, 85, 88, ...Array.from({ length: 12 }, (_, i) => 100 + i)]) {
+    const panel = await call("keys:new", null, 99999);
+    const code = panel.view.text.match(/<code>([0-9]{8})<\/code>/)[1];
+    expect((await call(null, code, chat)).view.text, "daimi");
+    if (chat === 11) expect((await call(null, code, 55)).view.text, "yanlışdır");
+  }
   const start = await call(null, "/start");
   assert.equal(keys(start).length, 5);
   expect(start.view.text, "Məşq mərkəzi");
@@ -182,7 +193,7 @@ try {
   );
   assert.equal(evaluate({ ...sig, version: 5 }, +sig.ends).outcome, "error");
   const original = await transaction(report);
-  assert.equal(original.people, 13);
+  assert.equal(original.people, 17);
   assert.equal(original.total, 14);
   await transaction((q) =>
     saveOptions(q, {
@@ -278,17 +289,8 @@ try {
     });
     assert.equal(res.code, 200);
   }
-  expect(offline[0].text, "Məşq mərkəzi");
-  assert.equal(
-    offline[2].reply_markup.inline_keyboard[0][0].callback_data,
-    "p:0",
-  );
-  expect(offline[3].text, "Müddət");
-  expect(offline[4].caption, "OTC siqnalı");
-  assert.equal(offline[4].method, "sendPhoto");
-  expect(offline[5].text, "yerinə yetirilmədi");
-  expect(offline[6].text, "yerinə yetirilmədi");
-  console.log("PASS quota fallback");
+  assert.equal(offline.length, 7);
+  for (const item of offline) expect(item.text, "Girişi hazırda yoxlamaq olmur");
   await webhook(req, res, deps);
   assert.equal(res.code, 200);
   const count = calls.length;

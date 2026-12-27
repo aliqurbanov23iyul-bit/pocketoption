@@ -1,6 +1,7 @@
 import { botAssets } from "./pairs.mjs";
 import { market } from "./instruments.mjs";
 import { clock, details, duration, outcomeLabel } from "./scenario.mjs";
+import { access, isAdmin } from "./activation.mjs";
 const codes = {
   EUR: "EU",
   USD: "US",
@@ -128,6 +129,7 @@ export async function route(q, input) {
     callback ||
     (cmd.startsWith("/") &&
       {
+        "/admin": "admin",
         "/start": "home",
         "/help": "info",
         "/test": "test",
@@ -145,6 +147,8 @@ export async function route(q, input) {
     await q("delete from qt_tg_subscribers where chat_id=$1", chat);
   if (!connected && action !== "stop")
     return { view: screen("Bot müvəqqəti dayandırılıb.", [home]) };
+  const gate = await access(q, input, s, action);
+  if (gate) return gate;
   if (/^photo:\d{1,18}$/.test(action)) {
     if (Number(s.lastPhoto) > Date.now() - 3000) return {};
     const [photo] = await q(
@@ -207,6 +211,7 @@ export async function route(q, input) {
         : []),
       [history, b("⚙ Ayarlar", "settings")],
       [b("ⓘ Necə işləyir?", "info")],
+      isAdmin(chat) ? [b("🔐 Admin ayarları", "keys:0")] : [],
     );
   } else if (action === "info" || action === "test") {
     s.menu = "info";
@@ -242,6 +247,7 @@ export async function route(q, input) {
         "\nSiqnal nəticələri: " +
         (user.results ? "aktiv" : "bağlı"),
       [sub ? b("Abunəlikdən çıx", "stop") : b("Bildirişlərə abunə ol", "sub")],
+      isAdmin(chat) ? [b("🔐 Admin ayarları", "keys:0")] : [],
       [
         user.results
           ? b("Nəticələri söndür", "results:0")

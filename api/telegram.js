@@ -1,6 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/db.mjs";
-import { practice } from "../server/practice.mjs";
 import {
   route,
   screen,
@@ -61,11 +60,10 @@ export async function webhook(
       route(q, input),
     ).catch((error) => {
       if (error.code !== "53000") throw error;
-      console.warn("Telegram: database quota exceeded, practice menu only");
-      const fallback = practice(input);
-      return fallback.signal
-        ? { ...fallback, limited: true }
-        : { view: fallback, limited: true };
+      return {
+        limited: true,
+        view: screen("Girişi hazırda yoxlamaq olmur. Bir az sonra yenidən cəhd edin."),
+      };
     });
     if (job) await enqueue(job);
     if (photo) {
